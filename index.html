@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brownian Mouse</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcdad3;
+    --main: #c2410c; --d1: #1d4ed8; --d2: #9333ea; --x: #c2410c; --y: #0f766e; --grid: #e7e5de; --gridC: #b9b6ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141413; --panel: #1d1d1b; --ink: #ecebe6; --muted: #9a9890; --line: #33322f;
+      --main: #fb923c; --d1: #60a5fa; --d2: #c084fc; --x: #fb923c; --y: #2dd4bf; --grid: #2a2927; --gridC: #4a4945;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 14px 16px 6px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; padding: 8px 16px 16px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  .controls { display: flex; flex-direction: column; gap: 10px; align-self: start; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 6px 0 0; font-weight: 600; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+  label > span.v { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3em; text-align: right; }
+  .controls select, .controls input[type=range] { width: 140px; }
+  select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; font: inherit; font-size: 13px; }
+  button { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 8px 12px; font-weight: 600; cursor: pointer; font: inherit; }
+  button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .viz { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  canvas { width: 100%; display: block; border-radius: 8px; background: var(--bg); }
+  #curve { height: 210px; }
+  .layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1250px) { .layers { grid-template-columns: 1fr; } .layer canvas { max-height: 55vh; margin: 0 auto; width: auto; height: 55vh; } }
+  .layer canvas { aspect-ratio: 1 / 1; }
+  .layer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .layer-title { display: flex; align-items: baseline; gap: 8px; font-weight: 600; flex-wrap: wrap; }
+  .layer-title small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; align-self: center; }
+  .layer-ctrl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin-bottom: 10px; font-size: 13px; align-items: center; }
+  .layer-ctrl > span.k { color: var(--muted); font-size: 12px; }
+  .layer-ctrl select { width: 100%; }
+  .layer-ctrl input[type=range] { width: 100%; }
+  .vbtns { display: inline-flex; gap: 4px; }
+  .vbtn { width: 28px; height: 26px; padding: 0; border-radius: 6px; background: transparent; color: var(--muted);
+    border: 1px solid var(--line); font-weight: 600; font-size: 12px; }
+  .vbtn.on { color: var(--bg); border-color: transparent; background: var(--lc); }
+  .switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  td.n { font-weight: 600; min-width: 3.5em; }
+  td.muted { color: var(--muted); }
+  tr.sep td { border-top: 2px solid var(--line); }
+  .tablewrap { overflow-x: auto; }
+  .keys { font-size: 12px; color: var(--muted); line-height: 1.8; }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 11px; color: var(--ink); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+  .hidden { display: none !important; }
+  #status { font-size: 12px; color: var(--muted); }
+  .bottom { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; }
+  @media (max-width: 1100px) { .bottom { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Brownian Mouse</h1>
+  <span>Music Mouse (L. Spiegel, 1986) guidato da una curva, dalla sua derivata e dalla derivata seconda</span>
+</header>
+<main>
+  <!-- ===================== Global controls ===================== -->
+  <section class="panel controls">
+    <div class="row">
+      <button id="play">▶ Play</button>
+      <button id="reset" class="secondary">Reset curva</button>
+    </div>
+    <div id="status">Premi Play (o Spazio) per avviare l'audio.</div>
+
+    <h2>Sorgente</h2>
+    <label>Curva
+      <select id="source">
+        <option value="ou">Ornstein-Uhlenbeck</option>
+        <option value="brownian">Moto browniano</option>
+        <option value="gbm">Titolo sintetico (GBM)</option>
+        <option value="lorenz">Attrattore di Lorenz</option>
+        <option value="lissajous">Lissajous</option>
+        <option value="csv">Titolo da CSV…</option>
+        <option value="gbmpair">Due titoli sintetici (X/Y)</option>
+        <option value="pair">Due titoli da CSV (X/Y)…</option>
+      </select>
+    </label>
+    <label id="csvRow" class="hidden">File CSV <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="pairXRow" class="hidden">Titolo X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="pairYRow" class="hidden">Titolo Y <input type="file" id="csvY" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="corrRow" class="hidden">Correlazione <input type="range" id="corr" min="-1" max="1" step="0.05" value="0.5"><span class="v" id="corrV"></span></label>
+    <label>Assi
+      <select id="mapping">
+        <option value="deriv">X = valore, Y = derivata</option>
+        <option value="deriv2">X = derivata, Y = derivata 2ª</option>
+        <option value="2d">X = comp. A, Y = comp. B</option>
+        <option value="d2d">X = deriv. A, Y = deriv. B</option>
+      </select>
+    </label>
+    <label>Velocità curva <input type="range" id="speed" min="1" max="20" value="3"><span class="v" id="speedV"></span></label>
+    <label>Volatilità <input type="range" id="vol" min="0.1" max="3" step="0.1" value="1"><span class="v" id="volV"></span></label>
+    <label>Lisciatura deriv. <input type="range" id="smooth" min="0" max="0.97" step="0.01" value="0.8"><span class="v" id="smoothV"></span></label>
+    <label>Finestra norm. <input type="range" id="window" min="30" max="1000" step="10" value="240"><span class="v" id="windowV"></span></label>
+
+    <h2>Armonia (comune)</h2>
+    <label>Modo
+      <select id="mode">
+        <option value="chromatic">Cromatico</option>
+        <option value="octatonic">Ottatonico</option>
+        <option value="midEastern">Mediorientale</option>
+        <option value="diatonic" selected>Diatonico</option>
+        <option value="pentatonic">Pentatonico</option>
+        <option value="quartal">Quartale</option>
+      </select>
+    </label>
+    <label>Moto
+      <select id="motion">
+        <option value="parallel">Parallelo</option>
+        <option value="contrary">Contrario</option>
+      </select>
+    </label>
+    <label>Pattern
+      <select id="pattern">
+        <option value="0">Off</option>
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+      </select>
+    </label>
+    <label>Trasposizione <input type="range" id="transpose" min="-12" max="12" value="0"><span class="v" id="transposeV"></span></label>
+
+    <h2>Suono (comune)</h2>
+    <label>Tempo <input type="range" id="tempo" min="40" max="200" value="90"><span class="v" id="tempoV"></span></label>
+    <label>Articolazione
+      <select id="articulation">
+        <option value="legato">Legato</option>
+        <option value="staccato">Staccato</option>
+      </select>
+    </label>
+    <label>Dinamica da velocità <input type="checkbox" id="dynamics" checked style="width:auto"></label>
+    <label>Uscita
+      <select id="output">
+        <option value="audio">Audio (browser)</option>
+        <option value="midi">MIDI</option>
+      </select>
+    </label>
+    <label id="midiRow" class="hidden">Porta MIDI <select id="midiPort"></select></label>
+    <div id="midiNote" class="hidden" style="font-size:12px;color:var(--muted)">Canali: principale 1-4 · derivata 5-8 · derivata 2ª 11-14</div>
+  </section>
+
+  <!-- ===================== Visuals ===================== -->
+  <section class="viz">
+    <div class="panel">
+      <div class="legend">
+        <span><i style="border-color:var(--x)"></i>X</span>
+        <span><i style="border-color:var(--y)"></i>Y</span>
+        <span id="legAxes"></span>
+      </div>
+      <canvas id="curve"></canvas>
+    </div>
+
+    <div class="layers">
+      <div class="panel layer" data-layer="d2"></div>
+      <div class="panel layer" data-layer="d1"></div>
+      <div class="panel layer" data-layer="main"></div>
+    </div>
+
+    <div class="bottom">
+      <div class="panel">
+        <h2 style="margin:0 0 6px">Voci e coordinate</h2>
+        <div class="tablewrap"><table id="table"></table></div>
+      </div>
+      <div class="panel keys">
+        <h2 style="margin:0 0 6px">Tastiera</h2>
+        <kbd>Spazio</kbd> play/stop · <kbd>0</kbd> reset curva<br>
+        <kbd>1</kbd>–<kbd>4</kbd> voci principale<br>
+        <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>4</kbd> voci derivata<br>
+        <kbd>⌥</kbd>+<kbd>1</kbd>–<kbd>4</kbd> voci derivata 2ª<br>
+        <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> trattamento (stessi modificatori)<br>
+        <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> accendi/spegni i tre pannelli<br>
+        <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> modo ·
+        <kbd>M</kbd> moto · <kbd>L</kbd> legato/staccato<br>
+        <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> cambia pattern<br>
+        <kbd>,</kbd><kbd>.</kbd> trasponi · <kbd>↑</kbd><kbd>↓</kbd> tempo
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="layerTpl">
+  <div class="layer-head">
+    <div class="layer-title"><span class="dot"></span><span class="lname"></span><small class="lsub"></small></div>
+    <label class="switch"><input type="checkbox" class="enabled" checked> attivo</label>
+  </div>
+  <div class="layer-ctrl">
+    <span class="k">Voci</span>
+    <span class="vbtns">
+      <button class="vbtn on" data-v="0" title="Voce 1 · melodia (Y)">1</button>
+      <button class="vbtn on" data-v="1" title="Voce 2 · basso (X)">2</button>
+      <button class="vbtn on" data-v="2" title="Voce 3 (X)">3</button>
+      <button class="vbtn on" data-v="3" title="Voce 4 (X)">4</button>
+    </span>
+    <span class="k">Trattamento</span>
+    <select class="treatment">
+      <option value="chord">Accordo</option>
+      <option value="arpeggio">Arpeggio</option>
+      <option value="line">Linea</option>
+      <option value="improvise">Improvvisa</option>
+    </select>
+    <span class="k">Timbro</span>
+    <select class="timbre">
+      <option value="piano">Pianoforte</option>
+      <option value="synth">Synth FM</option>
+      <option value="pluck">Pizzicato</option>
+      <option value="bell">Campana</option>
+    </select>
+    <span class="k">Ottava</span>
+    <select class="octave">
+      <option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option>
+    </select>
+    <span class="k">Spostamento</span>
+    <select class="detune" title="Semitoni aggiunti fuori scala: per la dissonanza">
+      <option value="0">0 (in scala)</option>
+      <option value="1">+1 semitono</option>
+      <option value="-1">−1 semitono</option>
+      <option value="6">+6 tritono</option>
+      <option value="11">+11 settima magg.</option>
+    </select>
+    <span class="k">Volume</span>
+    <input type="range" class="gain" min="0" max="1" step="0.05" value="0.8">
+  </div>
+  <canvas></canvas>
+</template>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// Harmony tables (Music Mouse modes, as in teropa.info/musicmouse)
+// intervals: semitone steps of the scale; voiceSteps: scale-step offsets of
+// voices 3 and 4 from voice 2 (same axis).
+// ---------------------------------------------------------------------------
+const MODES = {
+  chromatic:  { intervals: [1],                   voiceSteps: [7, 14] },
+  octatonic:  { intervals: [1, 2],                voiceSteps: [4, 6]  },
+  midEastern: { intervals: [3, 1, 1, 3, 1, 2, 1], voiceSteps: [4, 9]  },
+  diatonic:   { intervals: [2, 2, 1, 2, 2, 2, 1], voiceSteps: [4, 9]  },
+  pentatonic: { intervals: [2, 3, 2, 2, 3],       voiceSteps: [3, 7]  },
+  quartal:    { intervals: [5],                   voiceSteps: [1, 2]  },
+};
+const PATTERNS = {
+  1: [0,4,5,0,4,3,4,5,0,4], 2: [0,2,4,7,4,2], 3: [0,1,2,3,4,3,2,1],
+  4: [0,1,2,3,4,5,6,7,6,5,4,3,2,1], 5: [0,4,7,11,7,4,7,4],
+  6: [0,1,0,1,2,1,2,3,2,3,4,3,2,3,2,1], 7: [0,2,3,4,5,6,5,4,3,2],
+  8: [0,7,1,6,2,5,3,4,5,2,4,5,2,6,1,7], 9: [0,1,4,1,0,4,0,4],
+  10: [0,0,0,0,7,0,0,2,1,2,4,3,4,2,1,2],
+};
+// Axis ranges (MIDI). Y drives the melody voice (1); X drives voices 2-4.
+const Y_RANGE = [55, 93];
+const X_RANGE = [36, 72];
+const VOICE_LABELS = ["1 · melodia", "2 · basso", "3 · interna", "4 · interna"];
+const VOICE_AXIS = ["Y", "X", "X", "X"];
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const noteName = m => m == null ? "–" : NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const LEVELS = 3; // 0 = main curve, 1 = its derivative, 2 = second derivative
+const HIST = 600;
+
+function scaleNotes(mode, transpose, [lo, hi]) {
+  const pcs = new Set();
+  let pc = 0;
+  const iv = MODES[mode].intervals;
+  for (let i = 0; i < 24; i++) { pcs.add(((pc + transpose) % 12 + 12) % 12); pc += iv[i % iv.length]; }
+  const out = [];
+  for (let m = lo; m <= hi; m++) if (pcs.has(m % 12)) out.push(m);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Signal sources: each step(dt, vol) returns {a, b} (b = second component).
+// ---------------------------------------------------------------------------
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+const SOURCES = {
+  brownian: () => { let a = 0, b = 0;
+    return { step(dt, vol) { const s = vol * Math.sqrt(dt); a += s * gauss(); b += s * gauss(); return { a, b }; } }; },
+  ou: () => { let a = 0, b = 0; const theta = 0.6;
+    return { step(dt, vol) { const s = vol * Math.sqrt(dt);
+      a += -theta * a * dt + s * gauss(); b += -theta * b * dt + s * gauss(); return { a, b }; } }; },
+  gbm: () => { let S = 100, V = 1;
+    return { step(dt, vol) { const sigma = 0.25 * vol, mu = 0.05;
+      S *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * gauss());
+      V = Math.max(0.05, V + 0.8 * (1 - V) * dt + 0.6 * Math.sqrt(dt) * gauss());
+      return { a: S, b: V }; } }; },
+  lorenz: () => { let x = 1, y = 1, z = 20;
+    return { step(dt, vol) { const h = 0.01 * vol;
+      for (let i = 0; i < 4; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - (8 / 3) * z;
+        x += dx * h; y += dy * h; z += dz * h; }
+      return { a: x, b: z }; } }; },
+  lissajous: () => { let t = 0;
+    return { step(dt, vol) { t += dt * vol;
+      return { a: Math.sin(2 * Math.PI * 0.21 * t), b: Math.sin(2 * Math.PI * 0.34 * t + 0.7) }; } }; },
+  csv: () => { let i = 0;
+    return { step() { const d = csvData; if (!d.length) return { a: 0, b: 0 };
+      const r = d[i % d.length]; i++; return { a: r.close, b: r.volume }; } }; },
+  // two correlated geometric Brownian motions: A on X, B on Y
+  gbmpair: () => { let A = 100, B = 100;
+    return { step(dt, vol) { const rho = +el.corr.value, sigma = 0.25 * vol, mu = 0.05;
+      const z1 = gauss(), z2 = rho * z1 + Math.sqrt(1 - rho * rho) * gauss();
+      A *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z1);
+      B *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z2);
+      return { a: A, b: B }; } }; },
+  pair: () => { let i = 0;
+    return { step() { const d = pairData; if (!d.length) return { a: 0, b: 0 };
+      const r = d[i % d.length]; i++; return { a: r.a, b: r.b }; } }; },
+};
+
+let csvData = [], csvXData = [], csvYData = [], pairData = [];
+const pairNames = { x: "Titolo X", y: "Titolo Y" };
+// Align two series by date when both have one, otherwise by row index.
+function buildPair() {
+  if (!csvXData.length || !csvYData.length) { pairData = []; return; }
+  const hasDates = csvXData[0].date && csvYData[0].date;
+  if (hasDates) {
+    const yByDate = new Map(csvYData.map(r => [r.date, r.close]));
+    pairData = csvXData.filter(r => yByDate.has(r.date)).map(r => ({ a: r.close, b: yByDate.get(r.date) }));
+  }
+  if (!hasDates || !pairData.length) {
+    const n = Math.min(csvXData.length, csvYData.length);
+    pairData = Array.from({ length: n }, (_, i) => ({ a: csvXData[i].close, b: csvYData[i].close }));
+  }
+}
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const head = lines[0].split(/[,;]/).map(s => s.trim().toLowerCase());
+  let ci = head.findIndex(h => h === "close" || h === "chiusura" || h === "adj close");
+  if (ci < 0) ci = head.length > 1 ? 1 : 0;
+  const vi = head.findIndex(h => h.startsWith("vol"));
+  const di = head.findIndex(h => h === "date" || h === "data" || h === "datetime");
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const c = line.split(/[,;]/);
+    const close = parseFloat(c[ci]);
+    if (!isFinite(close)) continue;
+    const volume = vi >= 0 ? parseFloat(c[vi]) : close;
+    rows.push({ close, volume: isFinite(volume) ? volume : close, date: di >= 0 ? c[di].trim() : null });
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// Signal processing: derivatives + rolling normalisation to [0,1]
+// ---------------------------------------------------------------------------
+class Rolling {
+  constructor() { this.buf = []; }
+  push(v, n) { this.buf.push(v); while (this.buf.length > n) this.buf.shift(); }
+  norm(v) { // min/max over the window -> [0,1]
+    let lo = Infinity, hi = -Infinity;
+    for (const x of this.buf) { if (x < lo) lo = x; if (x > hi) hi = x; }
+    if (!(hi > lo)) return 0.5;
+    return (v - lo) / (hi - lo);
+  }
+  normSym(v) { // symmetric around 0 -> 0.5 = still
+    let m = 0;
+    for (const x of this.buf) m = Math.max(m, Math.abs(x));
+    return m > 0 ? 0.5 + 0.5 * v / m : 0.5;
+  }
+}
+const clamp01 = v => Math.min(1, Math.max(0, v));
+
+const state = {
+  source: null, sourceName: "ou", mapping: "deriv",
+  // pos[level] = {x, y} in [0,1]. Level 0 is the main cursor; level n is the
+  // (smoothed, normalised) rate of change of level n-1.
+  pos: Array.from({ length: LEVELS }, () => ({ x: 0.5, y: 0.5 })),
+  history: [], tick: 0, patStep: 0, playing: false,
+};
+let sig; // per-run signal state
+function freshSignal() {
+  return { prevA: null, d1: 0, prevD1: 0, d2: 0, prevB: null, dB: 0,
+    rA: new Rolling(), rB: new Rolling(), rD1: new Rolling(), rD2: new Rolling(), rDB: new Rolling(),
+    lv: Array.from({ length: LEVELS }, () => ({ prevX: null, prevY: null, sx: 0, sy: 0, rX: new Rolling(), rY: new Rolling() })) };
+}
+
+function resetSource() {
+  state.source = SOURCES[state.sourceName]();
+  sig = freshSignal();
+  state.history = [];
+  for (const L of layers) L.voices = [null, null, null, null];
+  for (let i = 0; i < 80; i++) advance(1); // warm-up so normalisation has a window
+}
+
+function advance(steps) {
+  const vol = +el.vol.value, alpha = +el.smooth.value, win = +el.window.value, dt = 0.05;
+  const s = sig;
+  for (let k = 0; k < steps; k++) {
+    const { a, b } = state.source.step(dt, vol);
+    const raw = s.prevA == null ? 0 : (a - s.prevA) / dt;
+    s.prevA = a;
+    s.prevD1 = s.d1;
+    s.d1 = alpha * s.d1 + (1 - alpha) * raw;
+    s.d2 = alpha * s.d2 + (1 - alpha) * ((s.d1 - s.prevD1) / dt);
+    const rawB = s.prevB == null ? 0 : (b - s.prevB) / dt;
+    s.prevB = b;
+    s.dB = alpha * s.dB + (1 - alpha) * rawB;
+    s.rA.push(a, win); s.rB.push(b, win); s.rD1.push(s.d1, win); s.rD2.push(s.d2, win); s.rDB.push(s.dB, win);
+
+    let x, y;
+    if (state.mapping === "deriv")      { x = s.rA.norm(a);        y = s.rD1.normSym(s.d1); }
+    else if (state.mapping === "deriv2"){ x = s.rD1.normSym(s.d1); y = s.rD2.normSym(s.d2); }
+    else if (state.mapping === "d2d")   { x = s.rD1.normSym(s.d1); y = s.rDB.normSym(s.dB); }
+    else                                 { x = s.rA.norm(a);        y = s.rB.norm(b); }
+    state.pos[0].x = clamp01(x); state.pos[0].y = clamp01(y);
+
+    // derivative chain: level n = rate of change of level n-1
+    for (let l = 1; l < LEVELS; l++) {
+      const src = state.pos[l - 1], d = s.lv[l];
+      const rx = d.prevX == null ? 0 : src.x - d.prevX;
+      const ry = d.prevY == null ? 0 : src.y - d.prevY;
+      d.prevX = src.x; d.prevY = src.y;
+      d.sx = alpha * d.sx + (1 - alpha) * rx;
+      d.sy = alpha * d.sy + (1 - alpha) * ry;
+      d.rX.push(d.sx, win); d.rY.push(d.sy, win);
+      state.pos[l].x = clamp01(d.rX.normSym(d.sx));
+      state.pos[l].y = clamp01(d.rY.normSym(d.sy));
+    }
+    state.history.push(state.pos.map(p => [p.x, p.y]));
+    if (state.history.length > HIST) state.history.shift();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Layers: three Music Mouse instruments sharing harmony and tempo
+// ---------------------------------------------------------------------------
+function makeLayer(id, level, name, sub, colorVar, midiBase, d) {
+  return { id, level, name, sub, colorVar, midiBase, enabled: true,
+    voicesOn: [true, true, true, true], voices: [null, null, null, null],
+    treatment: d.treatment, timbre: d.timbre, octave: d.octave || 0, detune: 0, gain: d.gain,
+    arpIdx: 0, fired: new Set(), firedAt: 0, ui: null };
+}
+// order = left-to-right panel order
+const layers = [
+  makeLayer("d2", 2, "Derivata 2ª", "accelerazione", "--d2", 10, { treatment: "improvise", timbre: "bell", gain: 0.55, octave: 1 }),
+  makeLayer("d1", 1, "Derivata", "velocità", "--d1", 4, { treatment: "arpeggio", timbre: "pluck", gain: 0.7 }),
+  makeLayer("main", 0, "Principale", "la curva", "--main", 0, { treatment: "chord", timbre: "piano", gain: 0.8 }),
+];
+const layerById = id => layers.find(L => L.id === id);
+const layerIntensity = L => {
+  if (L.level === 0) return clamp01(Math.abs(sig.rD1.normSym(sig.d1) - 0.5) * 2);
+  const p = state.pos[L.level];
+  return clamp01(Math.max(Math.abs(p.x - 0.5), Math.abs(p.y - 0.5)) * 2);
+};
+
+function computeVoices(L, patOffset) {
+  const mode = el.mode.value, tr = +el.transpose.value;
+  const xs = scaleNotes(mode, tr, X_RANGE), ys = scaleNotes(mode, tr, Y_RANGE);
+  const { x, y } = state.pos[L.level];
+  const ix = Math.round(x * (xs.length - 1));
+  const iy = Math.round(y * (ys.length - 1));
+  const [s3, s4] = MODES[mode].voiceSteps;
+  const shift = 12 * L.octave + L.detune;
+  const pick = (arr, i) => (i >= 0 && i < arr.length ? arr[i] + shift : null);
+  let i3 = ix + s3;
+  if (el.motion.value === "contrary") { const c = Math.floor((xs.length - 1) / 2); i3 = c - (ix - c) + s3; }
+  return [pick(ys, iy + patOffset), pick(xs, ix + patOffset), pick(xs, i3 + patOffset), pick(xs, ix + s4 + patOffset)]
+    .map((n, i) => (L.voicesOn[i] ? n : null));
+}
+
+// ---------------------------------------------------------------------------
+// Audio
+// ---------------------------------------------------------------------------
+let inst = null, midiOut = null, midiAccess = null;
+function ensureInstruments() {
+  if (inst) return;
+  const rev = new Tone.Reverb({ decay: 2.5, wet: 0.2 }).toDestination();
+  const piano = new Tone.Sampler({
+    urls: { A1: "A1.mp3", C2: "C2.mp3", "D#2": "Ds2.mp3", "F#2": "Fs2.mp3", A2: "A2.mp3", C3: "C3.mp3",
+            "D#3": "Ds3.mp3", "F#3": "Fs3.mp3", A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3",
+            "F#4": "Fs4.mp3", A4: "A4.mp3", C5: "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3",
+            A5: "A5.mp3", C6: "C6.mp3", "D#6": "Ds6.mp3", "F#6": "Fs6.mp3", A6: "A6.mp3", C7: "C7.mp3" },
+    baseUrl: "https://tonejs.github.io/audio/salamander/",
+    release: 1,
+    onload: () => setStatus("Pianoforte caricato."),
+  }).connect(rev);
+  piano.volume.value = -6;
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 2, modulationIndex: 3,
+    envelope: { attack: 0.01, decay: 0.3, sustain: 0.4, release: 0.8 },
+  }).connect(rev);
+  synth.volume.value = -16;
+  const pluck = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: "triangle" },
+    envelope: { attack: 0.002, decay: 0.25, sustain: 0.05, release: 0.4 },
+  }).connect(rev);
+  pluck.volume.value = -12;
+  const bell = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 3.01, modulationIndex: 12,
+    envelope: { attack: 0.001, decay: 1.2, sustain: 0, release: 1.2 },
+    modulationEnvelope: { attack: 0.001, decay: 0.6, sustain: 0, release: 0.5 },
+  }).connect(rev);
+  bell.volume.value = -20;
+  for (const p of [synth, pluck, bell]) p.maxPolyphony = 16;
+  inst = { piano, synth, pluck, bell };
+}
+async function setupMIDI() {
+  if (!navigator.requestMIDIAccess) { setStatus("Web MIDI non supportato da questo browser (usa Chrome)."); return; }
+  try {
+    midiAccess = await navigator.requestMIDIAccess();
+    el.midiPort.innerHTML = "";
+    for (const out of midiAccess.outputs.values()) el.midiPort.add(new Option(out.name, out.id));
+    if (!el.midiPort.options.length) { setStatus("Nessuna porta MIDI trovata (su macOS: abilita il driver IAC)."); return; }
+    midiOut = midiAccess.outputs.get(el.midiPort.value);
+  } catch (e) { setStatus("Accesso MIDI negato."); }
+}
+
+function playNote(L, voice, midi, dur, vel, time) {
+  if (el.output.value === "midi") {
+    if (!midiOut) return;
+    const ch = L.midiBase + voice; // main 1-4, derivative 5-8, second derivative 11-14 (skips drum ch 10)
+    const at = performance.now() + Math.max(0, (time - Tone.now()) * 1000);
+    midiOut.send([0x90 | ch, midi, Math.round(vel * 127)], at);
+    midiOut.send([0x80 | ch, midi, 0], at + dur * 1000);
+    return;
+  }
+  let i = inst[L.timbre];
+  if (L.timbre === "piano" && !inst.piano.loaded) i = inst.synth;
+  i.triggerAttackRelease(Tone.Frequency(midi, "midi").toFrequency(), dur, time, vel);
+}
+
+// ---------------------------------------------------------------------------
+// Clock: one tick per 16th note, all layers on the same tick
+// ---------------------------------------------------------------------------
+function onTick(time) {
+  advance(+el.speed.value);
+  const pat = +el.pattern.value;
+  let patOffset = 0;
+  if (pat) { const p = PATTERNS[pat]; patOffset = p[state.patStep % p.length]; state.patStep++; }
+  const sixteenth = Tone.Time("16n").toSeconds();
+  const dur = el.articulation.value === "legato" ? sixteenth * 3 : sixteenth * 0.5;
+  for (const L of layers) runLayer(L, time, patOffset, pat, dur);
+  state.tick++;
+}
+
+function runLayer(L, time, patOffset, pat, dur) {
+  const prev = L.voices;
+  const next = computeVoices(L, patOffset);
+  L.voices = next;
+  if (!L.enabled) return;
+  const changed = next.map((n, i) => n != null && n !== prev[i]);
+  const active = next.map((n, i) => (n != null ? i : -1)).filter(i => i >= 0);
+  const intensity = layerIntensity(L);
+  const fire = new Set();
+  switch (L.treatment) {
+    case "chord": // like Music Mouse: sound what moved (everything while a pattern runs)
+      next.forEach((n, i) => { if (n != null && (changed[i] || pat)) fire.add(i); });
+      break;
+    case "arpeggio":
+      if (active.length) fire.add(active[L.arpIdx++ % active.length]);
+      break;
+    case "line": {
+      const moved = changed.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
+      if (moved.length) fire.add(moved[L.arpIdx++ % moved.length]);
+      else if (pat && active.length) fire.add(active[L.arpIdx++ % active.length]);
+      break;
+    }
+    case "improvise":
+      if (active.length && Math.random() < 0.3 + 0.6 * intensity)
+        fire.add(active[Math.floor(Math.random() * active.length)]);
+      break;
+  }
+  const base = el.dynamics.checked ? 0.35 + 0.6 * intensity : 0.75;
+  for (const i of fire) playNote(L, i, next[i], dur, base * L.gain * (i === 0 ? 1 : 0.8), time);
+  if (fire.size) Tone.Draw.schedule(() => { L.fired = fire; L.firedAt = performance.now(); }, time);
+}
+
+// ---------------------------------------------------------------------------
+// Drawing
+// ---------------------------------------------------------------------------
+let C = {}; // colour cache, refreshed once per frame
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const n of ["--ink","--muted","--grid","--gridC","--x","--y","--main","--d1","--d2"]) C[n] = cs.getPropertyValue(n).trim();
+}
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  }
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [ctx, r.width, r.height];
+}
+
+// three stacked bands: main, derivative, second derivative
+function drawCurve() {
+  const [ctx, w, h] = fitCanvas(el.curve);
+  ctx.clearRect(0, 0, w, h);
+  const H = state.history;
+  const bands = [layerById("main"), layerById("d1"), layerById("d2")];
+  const bh = h / bands.length, pad = 5, left = 86;
+  ctx.font = "11px system-ui";
+  bands.forEach((L, b) => {
+    const top = b * bh;
+    ctx.globalAlpha = 1;
+    if (b) { ctx.strokeStyle = C["--grid"]; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(w, top); ctx.stroke(); }
+    ctx.fillStyle = C[L.colorVar];
+    ctx.beginPath(); ctx.arc(10, top + bh / 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = L.enabled ? C["--ink"] : C["--muted"];
+    ctx.fillText(L.name, 20, top + bh / 2 + 4);
+    if (H.length < 2) return;
+    ctx.globalAlpha = L.enabled ? 1 : 0.35;
+    for (const [k, col] of [[0, C["--x"]], [1, C["--y"]]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath();
+      H.forEach((p, i) => {
+        const px = left + (i / (HIST - 1)) * (w - left), py = top + bh - pad - p[L.level][k] * (bh - 2 * pad);
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      });
+      ctx.stroke();
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawGrid(L) {
+  const [ctx, w, h] = fitCanvas(L.ui.canvas);
+  ctx.clearRect(0, 0, w, h);
+  const mode = el.mode.value, tr = +el.transpose.value;
+  const xs = scaleNotes(mode, tr, X_RANGE), ys = scaleNotes(mode, tr, Y_RANGE);
+  const rootPc = ((tr % 12) + 12) % 12;
+  const color = C[L.colorVar];
+  const base = L.enabled ? 1 : 0.4;
+  ctx.globalAlpha = base; ctx.lineWidth = 1;
+  xs.forEach((m, i) => { const px = (i / (xs.length - 1)) * w;
+    ctx.strokeStyle = m % 12 === rootPc ? C["--gridC"] : C["--grid"];
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke(); });
+  ys.forEach((m, i) => { const py = h - (i / (ys.length - 1)) * h;
+    ctx.strokeStyle = m % 12 === rootPc ? C["--gridC"] : C["--grid"];
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke(); });
+  if (L.level > 0) { // centre cross = previous level at rest
+    ctx.strokeStyle = C["--gridC"]; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const H = state.history.slice(-80), lv = L.level;
+  ctx.lineWidth = 1.5; ctx.strokeStyle = color;
+  for (let i = 1; i < H.length; i++) {
+    ctx.globalAlpha = base * (i / H.length) * 0.6;
+    ctx.beginPath(); ctx.moveTo(H[i - 1][lv][0] * w, h - H[i - 1][lv][1] * h); ctx.lineTo(H[i][lv][0] * w, h - H[i][lv][1] * h); ctx.stroke();
+  }
+  ctx.globalAlpha = base;
+  const { x, y } = state.pos[lv];
+  const cx = x * w, cy = h - y * h;
+  const flash = Math.max(0, 1 - (performance.now() - L.firedAt) / 200);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(cx, cy, 6 + 5 * flash, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = C["--ink"]; ctx.globalAlpha = base * 0.25; ctx.setLineDash([3, 4]);
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.fillStyle = C["--muted"]; ctx.font = "11px system-ui";
+  const [ax, ay] = axisNames(L);
+  ctx.fillText(`→ ${ax}`, 8, h - 8);
+  ctx.save(); ctx.translate(14, h - 24); ctx.rotate(-Math.PI / 2); ctx.fillText(`→ ${ay}`, 0, 0); ctx.restore();
+}
+
+// names of what drives X and Y, for legends
+function baseAxisNames() {
+  const src = state.sourceName, m = el.mapping.value;
+  const nA = src === "pair" ? pairNames.x : (src === "gbmpair" ? "titolo A" : "comp. A");
+  const nB = src === "pair" ? pairNames.y : (src === "gbmpair" ? "titolo B" : "comp. B");
+  return { deriv: ["valore", "derivata"], deriv2: ["derivata", "derivata 2ª"],
+    "2d": [nA, nB], d2d: [`deriv. ${nA}`, `deriv. ${nB}`] }[m];
+}
+function axisNames(L) {
+  const [a, b] = baseAxisNames();
+  const pre = ["", "velocità di ", "accelerazione di "][L.level];
+  return [pre + a, pre + b];
+}
+
+function drawTable() {
+  const now = performance.now();
+  const order = [layerById("main"), layerById("d1"), layerById("d2")];
+  const cell = L => i => {
+    if (!L.voicesOn[i]) return `<td class="muted">off</td>`;
+    const hot = now - L.firedAt < 180 && L.fired.has(i);
+    const style = hot ? ` style="color:${C[L.colorVar]}"` : (L.enabled ? "" : ` class="muted"`);
+    return `<td class="n"${style}>${noteName(L.voices[i])}</td>`;
+  };
+  const [ax, ay] = baseAxisNames();
+  let html = `<tr><th>Voce</th><th>Asse</th>${order.map(L => `<th style="color:${C[L.colorVar]}">${L.name}</th>`).join("")}</tr>`;
+  for (let i = 0; i < 4; i++)
+    html += `<tr><td>${VOICE_LABELS[i]}</td><td class="muted">${VOICE_AXIS[i]}</td>${order.map(L => cell(L)(i)).join("")}</tr>`;
+  html += `<tr class="sep"><td>Coordinata X</td><td class="muted">${ax}</td>${order.map(L => `<td>${state.pos[L.level].x.toFixed(2)}</td>`).join("")}</tr>`;
+  html += `<tr><td>Coordinata Y</td><td class="muted">${ay}</td>${order.map(L => `<td>${state.pos[L.level].y.toFixed(2)}</td>`).join("")}</tr>`;
+  el.table.innerHTML = html;
+}
+
+let idleCounter = 0, frameN = 0;
+function frame() {
+  if (!state.playing && ++idleCounter % 4 === 0) { advance(1); for (const L of layers) L.voices = computeVoices(L, 0); }
+  if (frameN++ % 30 === 0) readColors(); // theme can change; no need to read styles every frame
+  drawCurve();
+  for (const L of layers) drawGrid(L);
+  if (frameN % 3 === 0) drawTable(); // 20 fps is plenty for text
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------------------
+// UI wiring
+// ---------------------------------------------------------------------------
+const el = {};
+for (const id of ["play","reset","status","source","csvRow","csvFile","mapping","speed","vol","smooth","window","mode",
+  "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
+  "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr"]) el[id] = document.getElementById(id);
+const setStatus = t => { el.status.textContent = t; };
+
+// build the three layer panels from the template
+for (const L of layers) {
+  const host = document.querySelector(`.layer[data-layer="${L.id}"]`);
+  host.appendChild(document.getElementById("layerTpl").content.cloneNode(true));
+  host.style.setProperty("--lc", `var(${L.colorVar})`);
+  host.querySelector(".dot").style.background = `var(${L.colorVar})`;
+  host.querySelector(".lname").textContent = L.name;
+  host.querySelector(".lsub").textContent = L.sub;
+  const ui = { host, canvas: host.querySelector("canvas"), enabled: host.querySelector(".enabled"),
+    treatment: host.querySelector(".treatment"), timbre: host.querySelector(".timbre"),
+    octave: host.querySelector(".octave"), detune: host.querySelector(".detune"),
+    gain: host.querySelector(".gain"), vbtns: [...host.querySelectorAll(".vbtn")] };
+  L.ui = ui;
+  ui.treatment.value = L.treatment; ui.timbre.value = L.timbre; ui.gain.value = L.gain; ui.octave.value = L.octave;
+  ui.enabled.addEventListener("change", () => { L.enabled = ui.enabled.checked; });
+  ui.treatment.addEventListener("change", () => { L.treatment = ui.treatment.value; });
+  ui.timbre.addEventListener("change", () => { L.timbre = ui.timbre.value; });
+  ui.octave.addEventListener("change", () => { L.octave = +ui.octave.value; });
+  ui.detune.addEventListener("change", () => { L.detune = +ui.detune.value; });
+  ui.gain.addEventListener("input", () => { L.gain = +ui.gain.value; });
+  ui.vbtns.forEach(b => b.addEventListener("click", () => toggleVoice(L, +b.dataset.v)));
+}
+function toggleVoice(L, v) {
+  L.voicesOn[v] = !L.voicesOn[v];
+  L.ui.vbtns[v].classList.toggle("on", L.voicesOn[v]);
+}
+function setTreatment(L, t) { L.treatment = t; L.ui.treatment.value = t; }
+function toggleLayer(L) { L.enabled = !L.enabled; L.ui.enabled.checked = L.enabled; }
+
+function syncLabels() {
+  for (const id of ["speed","vol","smooth","window","transpose","tempo","corr"])
+    document.getElementById(id + "V").textContent = el[id].value;
+  const [a, b] = baseAxisNames();
+  el.legAxes.textContent = `X = ${a} · Y = ${b} · ogni fascia è la velocità di quella sopra`;
+  Tone.Transport.bpm.value = +el.tempo.value;
+}
+document.querySelectorAll(".controls input[type=range], .controls select").forEach(n => n.addEventListener("input", syncLabels));
+
+el.source.addEventListener("change", () => {
+  state.sourceName = el.source.value;
+  const src = state.sourceName;
+  el.csvRow.classList.toggle("hidden", src !== "csv");
+  el.pairXRow.classList.toggle("hidden", src !== "pair");
+  el.pairYRow.classList.toggle("hidden", src !== "pair");
+  el.corrRow.classList.toggle("hidden", src !== "gbmpair");
+  if (src === "csv" && !csvData.length) setStatus("Carica un CSV con colonna Close (es. export Yahoo Finance o Stooq).");
+  if (src === "pair" && !pairData.length) setStatus("Carica due CSV: uno per l'asse X e uno per l'asse Y (allineati per data).");
+  // with two series, put one on each axis by default
+  if ((src === "pair" || src === "gbmpair") && (el.mapping.value === "deriv" || el.mapping.value === "deriv2")) {
+    el.mapping.value = "2d"; state.mapping = "2d";
+  }
+  syncLabels();
+  resetSource();
+});
+el.csvFile.addEventListener("change", async () => {
+  const f = el.csvFile.files[0]; if (!f) return;
+  csvData = parseCSV(await f.text());
+  setStatus(`CSV caricato: ${csvData.length} righe.`);
+  resetSource();
+});
+async function loadPairFile(input, axis) {
+  const f = input.files[0]; if (!f) return;
+  const rows = parseCSV(await f.text());
+  if (axis === "x") csvXData = rows; else csvYData = rows;
+  pairNames[axis] = f.name.replace(/\.csv$/i, "");
+  buildPair();
+  setStatus(pairData.length ? `Coppia pronta: ${pairNames.x} (X) × ${pairNames.y} (Y), ${pairData.length} giorni in comune.`
+    : `${pairNames[axis]} caricato (${rows.length} righe). Carica anche l'altro titolo.`);
+  syncLabels();
+  resetSource();
+}
+el.csvX.addEventListener("change", () => loadPairFile(el.csvX, "x"));
+el.csvY.addEventListener("change", () => loadPairFile(el.csvY, "y"));
+el.mapping.addEventListener("change", () => { state.mapping = el.mapping.value; syncLabels(); });
+el.reset.addEventListener("click", resetSource);
+el.output.addEventListener("change", () => {
+  const midi = el.output.value === "midi";
+  el.midiRow.classList.toggle("hidden", !midi);
+  el.midiNote.classList.toggle("hidden", !midi);
+  if (midi) setupMIDI();
+});
+el.midiPort.addEventListener("change", () => { midiOut = midiAccess && midiAccess.outputs.get(el.midiPort.value); });
+
+let loopId = null;
+async function togglePlay() {
+  await Tone.start();
+  ensureInstruments();
+  if (!state.playing) {
+    if (loopId == null) loopId = Tone.Transport.scheduleRepeat(onTick, "16n");
+    Tone.Transport.start(); state.playing = true; el.play.textContent = "■ Stop";
+    if (!inst.piano.loaded) setStatus("Carico il pianoforte… (nel frattempo suona il synth)");
+  } else {
+    Tone.Transport.pause(); state.playing = false; el.play.textContent = "▶ Play";
+  }
+}
+el.play.addEventListener("click", togglePlay);
+
+function setSelect(sel, value) { sel.value = value; sel.dispatchEvent(new Event("change")); syncLabels(); }
+function cycleSelect(sel, dir) {
+  const n = sel.options.length; sel.selectedIndex = (sel.selectedIndex + dir + n) % n;
+  sel.dispatchEvent(new Event("change")); syncLabels();
+}
+let lastPattern = "1";
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "file") return;
+  if (e.metaKey || e.ctrlKey) return;
+  const code = e.code, k = e.key;
+  const modes = { KeyA: "chromatic", KeyS: "octatonic", KeyD: "midEastern", KeyF: "diatonic", KeyG: "pentatonic", KeyH: "quartal" };
+  const treats = { KeyQ: "chord", KeyW: "arpeggio", KeyE: "line", KeyR: "improvise" };
+  // no modifier = main, Shift = derivative, Option/Alt = second derivative
+  const target = e.altKey ? layerById("d2") : e.shiftKey ? layerById("d1") : layerById("main");
+  if (/^Digit[1-4]$/.test(code)) { e.preventDefault(); toggleVoice(target, +code.slice(5) - 1); return; }
+  if (treats[code]) { e.preventDefault(); setTreatment(target, treats[code]); return; }
+  if (e.altKey) return;
+  if (code === "Space") { e.preventDefault(); togglePlay(); }
+  else if (modes[code]) setSelect(el.mode, modes[code]);
+  else if (code === "KeyZ") toggleLayer(layerById("d2"));
+  else if (code === "KeyX") toggleLayer(layerById("d1"));
+  else if (code === "KeyC") toggleLayer(layerById("main"));
+  else if (code === "KeyP") { if (el.pattern.value === "0") setSelect(el.pattern, lastPattern); else { lastPattern = el.pattern.value; setSelect(el.pattern, "0"); } }
+  else if (code === "BracketLeft" || code === "BracketRight") cycleSelect(el.pattern, code === "BracketRight" ? 1 : -1);
+  else if (k === "," || k === ".") { el.transpose.value = +el.transpose.value + (k === "." ? 1 : -1); syncLabels(); }
+  else if (code === "KeyM") cycleSelect(el.motion, 1);
+  else if (code === "KeyL") cycleSelect(el.articulation, 1);
+  else if (code === "ArrowUp" || code === "ArrowDown") { e.preventDefault(); el.tempo.value = +el.tempo.value + (code === "ArrowUp" ? 5 : -5); syncLabels(); }
+  else if (code === "Digit0") resetSource();
+});
+
+readColors();
+syncLabels();
+resetSource();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
