@@ -12,7 +12,7 @@ Tre strumenti suonano insieme sullo stesso tempo:
 | **Derivata** | la velocità del cursore principale |
 | **Derivata 2ª** | l'accelerazione |
 
-Ogni pannello ha le sue voci (1–4), trattamento, timbro, ottava, volume e uno *spostamento* in semitoni fuori scala per creare dissonanza. Scala, pattern, trasposizione e tempo sono comuni.
+Ogni pannello ha le sue voci (1–4), articolazione (legato/staccato), trattamento, timbro, ottava, volume e uno *spostamento* in semitoni fuori scala per creare dissonanza. Scala, pattern, trasposizione e tempo sono comuni; il menu *Articulation (all)* e il tasto `L` impostano l'articolazione di tutti e tre i pannelli insieme.
 
 ## Come si usa
 
@@ -39,7 +39,7 @@ La versione precedente, senza galleria, è salvata nel tag `v1.0`.
 | `A` `S` `D` `F` `G` `H` | modo: cromatico, ottatonico, mediorientale, diatonico, pentatonico, quartale |
 | `P` · `[` `]` | pattern on/off · cambia pattern |
 | `,` `.` · `↑` `↓` | trasposizione · tempo |
-| `M` · `L` · `0` | moto parallelo/contrario · legato/staccato · reset curva |
+| `M` · `L` · `0` | moto parallelo/contrario · legato/staccato su tutti i pannelli · reset curva |
 
 ### MIDI
 Con uscita MIDI (Web MIDI, Chrome): principale sui canali 1-4, derivata 5-8, derivata 2ª 11-14. Su macOS si può usare il driver IAC per mandare le note a una DAW.

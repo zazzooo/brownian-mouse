@@ -149,10 +149,11 @@
 
     <h2>Sound (shared)</h2>
     <label>Tempo <input type="range" id="tempo" min="40" max="200" value="90"><span class="v" id="tempoV"></span></label>
-    <label>Articulation
+    <label title="Sets the articulation of all three panels at once">Articulation (all)
       <select id="articulation">
         <option value="legato">Legato</option>
         <option value="staccato">Staccato</option>
+        <option value="mixed" disabled hidden>Mixed</option>
       </select>
     </label>
     <label>Dynamics from speed <input type="checkbox" id="dynamics" checked style="width:auto"></label>
@@ -197,7 +198,7 @@
         <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> treatment (same modifiers)<br>
         <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> toggle the three panels<br>
         <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> mode ·
-        <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato<br>
+        <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato (all panels)<br>
         <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> change pattern<br>
         <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo
       </div>
@@ -233,6 +234,11 @@
       <button class="vbtn on" data-v="2" title="Voice 3 (X)">3</button>
       <button class="vbtn on" data-v="3" title="Voice 4 (X)">4</button>
     </span>
+    <span class="k">Articulation</span>
+    <select class="articulation">
+      <option value="legato">Legato</option>
+      <option value="staccato">Staccato</option>
+    </select>
     <span class="k">Treatment</span>
     <select class="treatment">
       <option value="chord">Chord</option>
@@ -568,7 +574,7 @@ function advance(steps) {
 function makeLayer(id, level, name, sub, colorVar, midiBase, d) {
   return { id, level, name, sub, colorVar, midiBase, enabled: true,
     voicesOn: [true, true, true, true], voices: [null, null, null, null],
-    treatment: d.treatment, timbre: d.timbre, octave: d.octave || 0, detune: 0, gain: d.gain,
+    treatment: d.treatment, timbre: d.timbre, octave: d.octave || 0, detune: 0, gain: d.gain, articulation: "legato",
     arpIdx: 0, fired: new Set(), firedAt: 0, ui: null };
 }
 // order = left-to-right panel order
@@ -669,12 +675,12 @@ function onTick(time) {
   let patOffset = 0;
   if (pat) { const p = PATTERNS[pat]; patOffset = p[state.patStep % p.length]; state.patStep++; }
   const sixteenth = Tone.Time("16n").toSeconds();
-  const dur = el.articulation.value === "legato" ? sixteenth * 3 : sixteenth * 0.5;
-  for (const L of layers) runLayer(L, time, patOffset, pat, dur);
+  for (const L of layers) runLayer(L, time, patOffset, pat, sixteenth);
   state.tick++;
 }
 
-function runLayer(L, time, patOffset, pat, dur) {
+function runLayer(L, time, patOffset, pat, sixteenth) {
+  const dur = L.articulation === "legato" ? sixteenth * 3 : sixteenth * 0.5; // per-panel articulation
   const prev = L.voices;
   const next = computeVoices(L, patOffset);
   L.voices = next;
@@ -858,9 +864,12 @@ for (const L of layers) {
   const ui = { host, canvas: host.querySelector("canvas"), enabled: host.querySelector(".enabled"),
     treatment: host.querySelector(".treatment"), timbre: host.querySelector(".timbre"),
     octave: host.querySelector(".octave"), detune: host.querySelector(".detune"),
-    gain: host.querySelector(".gain"), vbtns: [...host.querySelectorAll(".vbtn")] };
+    gain: host.querySelector(".gain"), articulation: host.querySelector(".articulation"),
+    vbtns: [...host.querySelectorAll(".vbtn")] };
   L.ui = ui;
   ui.treatment.value = L.treatment; ui.timbre.value = L.timbre; ui.gain.value = L.gain; ui.octave.value = L.octave;
+  ui.articulation.value = L.articulation;
+  ui.articulation.addEventListener("change", () => { L.articulation = ui.articulation.value; syncGlobalArticulation(); });
   ui.enabled.addEventListener("change", () => { L.enabled = ui.enabled.checked; });
   ui.treatment.addEventListener("change", () => { L.treatment = ui.treatment.value; });
   ui.timbre.addEventListener("change", () => { L.timbre = ui.timbre.value; });
@@ -874,6 +883,16 @@ function toggleVoice(L, v) {
   L.ui.vbtns[v].classList.toggle("on", L.voicesOn[v]);
 }
 function setTreatment(L, t) { L.treatment = t; L.ui.treatment.value = t; }
+// global "Articulation (all)": sets every panel; shows "Mixed" when panels differ
+function setAllArticulation(a) {
+  for (const L of layers) { L.articulation = a; L.ui.articulation.value = a; }
+  el.articulation.value = a;
+}
+function syncGlobalArticulation() {
+  const vals = new Set(layers.map(L => L.articulation));
+  el.articulation.value = vals.size === 1 ? [...vals][0] : "mixed";
+}
+el.articulation.addEventListener("change", () => setAllArticulation(el.articulation.value));
 function toggleLayer(L) { L.enabled = !L.enabled; L.ui.enabled.checked = L.enabled; }
 
 function syncLabels() {
@@ -1043,7 +1062,7 @@ document.addEventListener("keydown", e => {
   else if (code === "BracketLeft" || code === "BracketRight") cycleSelect(el.pattern, code === "BracketRight" ? 1 : -1);
   else if (k === "," || k === ".") { el.transpose.value = +el.transpose.value + (k === "." ? 1 : -1); syncLabels(); }
   else if (code === "KeyM") cycleSelect(el.motion, 1);
-  else if (code === "KeyL") cycleSelect(el.articulation, 1);
+  else if (code === "KeyL") setAllArticulation(layers.every(L => L.articulation === "legato") ? "staccato" : "legato");
   else if (code === "ArrowUp" || code === "ArrowDown") { e.preventDefault(); el.tempo.value = +el.tempo.value + (code === "ArrowUp" ? 5 : -5); syncLabels(); }
   else if (code === "Digit0") resetSource();
 });
