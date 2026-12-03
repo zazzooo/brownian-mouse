@@ -8,12 +8,12 @@
 <style>
   :root {
     --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcdad3;
-    --main: #c2410c; --d1: #1d4ed8; --d2: #9333ea; --x: #c2410c; --y: #0f766e; --grid: #e7e5de; --gridC: #b9b6ac;
+    --main: #c2410c; --d1: #1d4ed8; --d2: #9333ea; --int: #15803d; --x: #c2410c; --y: #0f766e; --grid: #e7e5de; --gridC: #b9b6ac;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #141413; --panel: #1d1d1b; --ink: #ecebe6; --muted: #9a9890; --line: #33322f;
-      --main: #fb923c; --d1: #60a5fa; --d2: #c084fc; --x: #fb923c; --y: #2dd4bf; --grid: #2a2927; --gridC: #4a4945;
+      --main: #fb923c; --d1: #60a5fa; --d2: #c084fc; --int: #4ade80; --x: #fb923c; --y: #2dd4bf; --grid: #2a2927; --gridC: #4a4945;
     }
   }
   * { box-sizing: border-box; }
@@ -36,20 +36,24 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .viz { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   canvas { width: 100%; display: block; border-radius: 8px; background: var(--bg); }
-  #curve { height: 210px; }
-  .layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 1250px) { .layers { grid-template-columns: 1fr; } .layer canvas { max-height: 55vh; margin: 0 auto; width: auto; height: 55vh; } }
-  .layer canvas { aspect-ratio: 1 / 1; }
+  #curve { height: 260px; }
+  .layers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1500px) { .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { .layers { grid-template-columns: 1fr; } .layer canvas { max-height: 55vh; margin: 0 auto; width: auto; height: 55vh; } }
+  .layer canvas { aspect-ratio: 1 / 1; width: min(100%, 300px); margin: 0 auto; }
+  .layer { container-type: inline-size; padding: 10px; }
   .layer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .layer-title { display: flex; align-items: baseline; gap: 8px; font-weight: 600; flex-wrap: wrap; }
   .layer-title small { color: var(--muted); font-weight: 400; font-size: 12px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; align-self: center; }
-  .layer-ctrl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin-bottom: 10px; font-size: 13px; align-items: center; }
+  .layer-ctrl { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; margin-bottom: 8px; font-size: 12px; align-items: center; }
+  .layer-ctrl select { padding: 1px 4px; font-size: 12px; }
+  @container (min-width: 400px) { .layer-ctrl { grid-template-columns: auto 1fr auto 1fr; column-gap: 10px; } }
   .layer-ctrl > span.k { color: var(--muted); font-size: 12px; }
   .layer-ctrl select { width: 100%; }
   .layer-ctrl input[type=range] { width: 100%; }
   .vbtns { display: inline-flex; gap: 4px; }
-  .vbtn { width: 28px; height: 26px; padding: 0; border-radius: 6px; background: transparent; color: var(--muted);
+  .vbtn { width: 26px; height: 22px; padding: 0; border-radius: 6px; background: transparent; color: var(--muted);
     border: 1px solid var(--line); font-weight: 600; font-size: 12px; }
   .vbtn.on { color: var(--bg); border-color: transparent; background: var(--lc); }
   .switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -73,6 +77,12 @@
   .ov-head h1 { font-size: 20px; margin: 0 0 4px; }
   .ov-head p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
   .gal-group { margin: 18px 0 8px; }
+  .v3box { height: 100%; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  #v3Canvas { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+  #v3Canvas.drag { cursor: grabbing; }
+  .v3ctrl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .v3legend { margin: 0; align-items: center; }
+  .v3dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin: 0 3px 0 6px; }
   .gal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
   .card { display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--bg); color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px; padding: 8px; cursor: pointer; font: inherit; font-weight: 400; }
@@ -88,7 +98,7 @@
 <body>
 <header>
   <h1>Brownian Mouse</h1>
-  <span>Music Mouse (L. Spiegel, 1986) driven by a curve, its derivative and its second derivative</span>
+  <span>Music Mouse (L. Spiegel, 1986) driven by a curve, its integral and its derivatives</span>
 </header>
 <main>
   <!-- ===================== Global controls ===================== -->
@@ -97,6 +107,7 @@
       <button id="play">▶ Play</button>
       <button id="reset" class="secondary">Reset curve</button>
       <button id="openGallery" class="secondary" title="Choose a starting curve">Curves…</button>
+      <button id="open3d" class="secondary" title="3D view of the curve (T)">3D view</button>
     </div>
     <div id="status">Press Play (or Space) to start the audio.</div>
 
@@ -149,14 +160,20 @@
 
     <h2>Sound (shared)</h2>
     <label>Tempo <input type="range" id="tempo" min="40" max="200" value="90"><span class="v" id="tempoV"></span></label>
-    <label title="Sets the articulation of all three panels at once">Articulation (all)
+    <label title="Sets the articulation of all four panels at once">Articulation (all)
       <select id="articulation">
         <option value="legato">Legato</option>
         <option value="staccato">Staccato</option>
         <option value="mixed" disabled hidden>Mixed</option>
       </select>
     </label>
-    <label>Dynamics from speed <input type="checkbox" id="dynamics" checked style="width:auto"></label>
+    <label title="How hard each note is played (loudness and brightness)">Velocity
+      <select id="dynamics">
+        <option value="z">3rd dimension</option>
+        <option value="speed">Curve speed</option>
+        <option value="dist">Distance from centre</option>
+        <option value="flat">Flat</option>
+      </select></label>
     <label>Output
       <select id="output">
         <option value="audio">Audio (browser)</option>
@@ -182,6 +199,7 @@
       <div class="panel layer" data-layer="d2"></div>
       <div class="panel layer" data-layer="d1"></div>
       <div class="panel layer" data-layer="main"></div>
+      <div class="panel layer" data-layer="int"></div>
     </div>
 
     <div class="bottom">
@@ -195,12 +213,13 @@
         <kbd>1</kbd>–<kbd>4</kbd> main voices<br>
         <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>4</kbd> derivative voices<br>
         <kbd>⌥</kbd>+<kbd>1</kbd>–<kbd>4</kbd> 2nd derivative voices<br>
+        <kbd>⌃</kbd>+<kbd>1</kbd>–<kbd>4</kbd> integral voices<br>
         <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> treatment (same modifiers)<br>
-        <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> toggle the three panels<br>
+        <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> toggle the four panels<br>
         <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> mode ·
         <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato (all panels)<br>
         <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> change pattern<br>
-        <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo
+        <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo · <kbd>T</kbd> 3D view
       </div>
     </div>
   </section>
@@ -212,12 +231,43 @@
     <div class="ov-head">
       <div>
         <h1 id="galTitle">Choose a starting curve</h1>
-        <p>The app plays the curve and computes its derivative and second derivative live, one panel each.
+        <p>The app plays the curve and computes its integral, derivative and second derivative live, one panel each.
           You can change curve at any time with the <b>Curves…</b> button.</p>
       </div>
       <button id="galClose" class="secondary" aria-label="Close">✕</button>
     </div>
     <div id="galGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== 3D view ===================== -->
+<div id="view3d" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="v3Title">
+  <div class="overlay-box panel v3box">
+    <div class="ov-head">
+      <div>
+        <h1 id="v3Title">3D view</h1>
+        <p id="v3Desc"></p>
+      </div>
+      <div class="v3ctrl">
+        <select id="v3Mode" aria-label="3D space">
+          <option value="native">Native 3D</option>
+          <option value="phase">Phase space (x, ẋ, ẍ)</option>
+          <option value="delay">Delay embedding</option>
+        </select>
+        <label class="switch"><input type="checkbox" id="v3Spin" checked> auto-rotate</label>
+        <button id="v3Close" class="secondary" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <canvas id="v3Canvas"></canvas>
+    <div class="legend v3legend">
+      <span><b class="v3dot" style="background:var(--main)"></b>cursor (flashes on notes)</span>
+      <span><i style="border-color:var(--d1)"></i>velocity</span>
+      <span><i style="border-color:var(--d2)"></i>acceleration</span>
+      <span>dots on the trail = notes: <b class="v3dot" style="background:var(--int)"></b>integral
+        <b class="v3dot" style="background:var(--main)"></b>main <b class="v3dot" style="background:var(--d1)"></b>derivative
+        <b class="v3dot" style="background:var(--d2)"></b>2nd</span>
+      <span>drag to rotate · scroll to zoom · Esc to close · the music keeps playing</span>
+    </div>
   </div>
 </div>
 
@@ -234,6 +284,25 @@
       <button class="vbtn on" data-v="2" title="Voice 3 (X)">3</button>
       <button class="vbtn on" data-v="3" title="Voice 4 (X)">4</button>
     </span>
+    <span class="k">Rhythm</span>
+    <select class="rate" title="How often this panel plays">
+      <option value="2n">1/2</option>
+      <option value="4n">1/4</option>
+      <option value="8n">1/8</option>
+      <option value="8t">1/8 triplet</option>
+      <option value="16n">1/16</option>
+      <option value="16t">1/16 triplet</option>
+    </select>
+    <span class="k">Min jump</span>
+    <select class="minjump" title="A voice sounds only if its new note is at least this far from the last note it played">
+      <option value="0">off</option>
+      <option value="1">1 semitone</option>
+      <option value="2">2 semitones</option>
+      <option value="3">3 semitones</option>
+      <option value="5">4th (5)</option>
+      <option value="7">5th (7)</option>
+      <option value="12">octave (12)</option>
+    </select>
     <span class="k">Articulation</span>
     <select class="articulation">
       <option value="legato">Legato</option>
@@ -248,14 +317,35 @@
     </select>
     <span class="k">Timbre</span>
     <select class="timbre">
-      <option value="piano">Piano</option>
-      <option value="synth">Synth FM</option>
-      <option value="pluck">Pluck</option>
-      <option value="bell">Bell</option>
+      <optgroup label="Keys">
+        <option value="piano">Piano</option>
+        <option value="synth">Synth FM</option>
+        <option value="organ">Organ</option>
+        <option value="epiano">E-piano</option>
+      </optgroup>
+      <optgroup label="Plucked &amp; mallets">
+        <option value="pluck">Pluck</option>
+        <option value="harp">Harp (string)</option>
+        <option value="marimba">Marimba</option>
+        <option value="bell">Bell</option>
+      </optgroup>
+      <optgroup label="Pads">
+        <option value="pad">Warm pad</option>
+        <option value="strings">Strings</option>
+        <option value="choir">Glass</option>
+      </optgroup>
+      <optgroup label="Bass">
+        <option value="bass">Bass</option>
+        <option value="sub">Sub bass</option>
+        <option value="acid">Acid</option>
+      </optgroup>
+      <optgroup label="Percussion">
+        <option value="tom">Tuned drum</option>
+      </optgroup>
     </select>
     <span class="k">Octave</span>
     <select class="octave">
-      <option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option>
+      <option value="-2">−2</option><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option>
     </select>
     <span class="k">Detune</span>
     <select class="detune" title="Semitones added outside the scale: for dissonance">
@@ -301,7 +391,11 @@ const VOICE_LABELS = ["1 · melody", "2 · bass", "3 · inner", "4 · inner"];
 const VOICE_AXIS = ["Y", "X", "X", "X"];
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const noteName = m => m == null ? "–" : NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
-const LEVELS = 3; // 0 = main curve, 1 = its derivative, 2 = second derivative
+const LEVELS = 4; // 0 = main curve, 1 = its derivative, 2 = second derivative, 3 = integral
+const INT = 3;    // level index of the integral
+// Clock: one tick every 32nd-note triplet (48 per bar), so 16ths and triplets share a grid
+const TICK = "32t";
+const RATE_TICKS = { "2n": 24, "4n": 12, "8n": 6, "8t": 4, "16n": 3, "16t": 2 };
 const HIST = 600;
 
 function scaleNotes(mode, transpose, [lo, hi]) {
@@ -315,7 +409,8 @@ function scaleNotes(mode, transpose, [lo, hi]) {
 }
 
 // ---------------------------------------------------------------------------
-// Signal sources: each step(dt, vol) returns {a, b} (b = second component).
+// Signal sources: each step(dt, vol) returns {a, b, c?}. c is an optional third
+// dimension (3D view and velocity); curves without it use the phase space.
 // ---------------------------------------------------------------------------
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -341,85 +436,89 @@ const cauchy = () => Math.max(-25, Math.min(25, Math.tan(Math.PI * (Math.random(
 // mapping = default axes when the curve is selected; axes = names of components A and B
 const CURVES = [
   // ---- random processes
-  { id: "ou", group: "Random processes", name: "Ornstein-Uhlenbeck", mapping: "deriv", axes: ["A", "B"],
+  { id: "ou", axis3: "C", group: "Random processes", name: "Ornstein-Uhlenbeck", mapping: "deriv", axes: ["A", "B"],
     desc: "Brownian motion pulled back to the centre. Never leaves the register.",
-    make: () => { let a = 0, b = 0; const theta = 0.6;
+    make: () => { let a = 0, b = 0, c = 0; const theta = 0.6;
       return { step(dt, vol) { const s = vol * Math.sqrt(dt);
-        a += -theta * a * dt + s * gauss(); b += -theta * b * dt + s * gauss(); return { a, b }; } }; } },
-  { id: "brownian", group: "Random processes", name: "Brownian motion", mapping: "deriv", axes: ["A", "B"],
+        a += -theta * a * dt + s * gauss(); b += -theta * b * dt + s * gauss(); c += -theta * c * dt + s * gauss();
+        return { a, b, c }; } }; } },
+  { id: "brownian", axis3: "C", group: "Random processes", name: "Brownian motion", mapping: "deriv", axes: ["A", "B"],
     desc: "Pure random walk: free drifting, trends that come and go.",
-    make: () => { let a = 0, b = 0;
-      return { step(dt, vol) { const s = vol * Math.sqrt(dt); a += s * gauss(); b += s * gauss(); return { a, b }; } }; } },
-  { id: "levy", group: "Random processes", name: "Lévy flight", mapping: "deriv", axes: ["A", "B"],
+    make: () => { let a = 0, b = 0, c = 0;
+      return { step(dt, vol) { const s = vol * Math.sqrt(dt); a += s * gauss(); b += s * gauss(); c += s * gauss(); return { a, b, c }; } }; } },
+  { id: "levy", axis3: "C", group: "Random processes", name: "Lévy flight", mapping: "deriv", axes: ["A", "B"],
     desc: "Random walk with rare huge jumps: long calm, then sudden leaps.",
-    make: () => { let a = 0, b = 0;
+    make: () => { let a = 0, b = 0, c = 0;
       return { step(dt, vol) { const s = 0.04 * vol;
-        a += -0.3 * a * dt + s * cauchy(); b += -0.3 * b * dt + s * cauchy(); return { a, b }; } }; } },
-  { id: "gbm", group: "Random processes", name: "Synthetic stock (GBM)", mapping: "deriv", axes: ["price", "volume"],
+        a += -0.3 * a * dt + s * cauchy(); b += -0.3 * b * dt + s * cauchy(); c += -0.3 * c * dt + s * cauchy();
+        return { a, b, c }; } }; } },
+  { id: "gbm", axis3: "volatility", group: "Random processes", name: "Synthetic stock (GBM)", mapping: "deriv", axes: ["price", "volume"],
     desc: "Geometric Brownian motion, the textbook stock price model.",
-    make: () => { let S = 100, V = 1;
+    make: () => { let S = 100, V = 1, rv = 0;
       return { step(dt, vol) { const sigma = 0.25 * vol, mu = 0.05;
-        S *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * gauss());
+        const r = (mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * gauss();
+        S *= Math.exp(r);
+        rv = 0.97 * rv + 0.03 * Math.abs(r); // realised volatility
         V = Math.max(0.05, V + 0.8 * (1 - V) * dt + 0.6 * Math.sqrt(dt) * gauss());
-        return { a: S, b: V }; } }; } },
-  { id: "gbmpair", group: "Random processes", name: "Two synthetic stocks", mapping: "2d", axes: ["stock A", "stock B"],
+        return { a: S, b: V, c: rv }; } }; } },
+  { id: "gbmpair", axis3: "spread", group: "Random processes", name: "Two synthetic stocks", mapping: "2d", axes: ["stock A", "stock B"],
     desc: "Two correlated stocks, one per axis. Correlation is adjustable.",
     make: () => { let A = 100, B = 100;
       return { step(dt, vol) { const rho = +el.corr.value, sigma = 0.25 * vol, mu = 0.05;
         const z1 = gauss(), z2 = rho * z1 + Math.sqrt(1 - rho * rho) * gauss();
         A *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z1);
         B *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z2);
-        return { a: A, b: B }; } }; } },
+        return { a: A, b: B, c: Math.log(A / B) }; } }; } },
 
   // ---- chaotic attractors (continuous)
-  { id: "lorenz", group: "Chaotic attractors", name: "Lorenz", mapping: "2d", axes: ["x", "z"],
+  { id: "lorenz", axis3: "y", group: "Chaotic attractors", name: "Lorenz", mapping: "2d", axes: ["x", "z"],
     desc: "The butterfly: two lobes, unpredictable switching between them.",
     make: ode(([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z], [1, 1, 20], 0.01, 4,
-      s => ({ a: s[0], b: s[2] })) },
-  { id: "rossler", group: "Chaotic attractors", name: "Rössler", mapping: "2d", axes: ["x", "y"],
+      s => ({ a: s[0], b: s[2], c: s[1] })) },
+  { id: "rossler", axis3: "z", group: "Chaotic attractors", name: "Rössler", mapping: "2d", axes: ["x", "y"],
     desc: "A spiral that slowly grows, then folds back. Almost periodic.",
     make: ode(([x, y, z]) => [-y - z, x + 0.2 * y, 0.2 + z * (x - 5.7)], [1, 1, 0], 0.05, 4,
-      s => ({ a: s[0], b: s[1] })) },
-  { id: "aizawa", group: "Chaotic attractors", name: "Aizawa", mapping: "2d", axes: ["x", "z"],
+      s => ({ a: s[0], b: s[1], c: s[2] })) },
+  { id: "aizawa", axis3: "y", group: "Chaotic attractors", name: "Aizawa", mapping: "2d", axes: ["x", "z"],
     desc: "A sphere with a tube through it: orbits, then shoots up the axis.",
     make: ode(([x, y, z]) => [(z - 0.7) * x - 3.5 * y, 3.5 * x + (z - 0.7) * y,
       0.6 + 0.95 * z - z * z * z / 3 - (x * x + y * y) * (1 + 0.25 * z) + 0.1 * z * x * x * x],
-      [0.1, 0, 0], 0.02, 4, s => ({ a: s[0], b: s[2] })) },
-  { id: "thomas", group: "Chaotic attractors", name: "Thomas", mapping: "2d", axes: ["x", "y"],
+      [0.1, 0, 0], 0.02, 4, s => ({ a: s[0], b: s[2], c: s[1] })) },
+  { id: "thomas", axis3: "z", group: "Chaotic attractors", name: "Thomas", mapping: "2d", axes: ["x", "y"],
     desc: "Cyclically symmetric, slow labyrinth-like wandering.",
     make: ode(([x, y, z]) => { const b = 0.208186; return [Math.sin(y) - b * x, Math.sin(z) - b * y, Math.sin(x) - b * z]; },
-      [1.1, 1.1, -0.01], 0.1, 3, s => ({ a: s[0], b: s[1] })) },
-  { id: "halvorsen", group: "Chaotic attractors", name: "Halvorsen", mapping: "2d", axes: ["x", "y"],
+      [1.1, 1.1, -0.01], 0.1, 3, s => ({ a: s[0], b: s[1], c: s[2] })) },
+  { id: "halvorsen", axis3: "z", group: "Chaotic attractors", name: "Halvorsen", mapping: "2d", axes: ["x", "y"],
     desc: "Three-fold propeller with sharp turns.",
     make: ode(([x, y, z]) => { const a = 1.89;
       return [-a * x - 4 * y - 4 * z - y * y, -a * y - 4 * z - 4 * x - z * z, -a * z - 4 * x - 4 * y - x * x]; },
-      [-1.48, -1.51, 2.04], 0.02, 4, s => ({ a: s[0], b: s[1] })) },
-  { id: "chua", group: "Chaotic attractors", name: "Chua's circuit", mapping: "2d", axes: ["x", "z"],
+      [-1.48, -1.51, 2.04], 0.02, 4, s => ({ a: s[0], b: s[1], c: s[2] })) },
+  { id: "chua", axis3: "y", group: "Chaotic attractors", name: "Chua's circuit", mapping: "2d", axes: ["x", "z"],
     desc: "The double scroll of a real electronic circuit.",
     make: ode(([x, y, z]) => { const m0 = -1.143, m1 = -0.714;
       const g = m1 * x + 0.5 * (m0 - m1) * (Math.abs(x + 1) - Math.abs(x - 1));
-      return [15.6 * (y - x - g), x - y + z, -28 * y]; }, [0.7, 0, 0], 0.015, 4, s => ({ a: s[0], b: s[2] })) },
+      return [15.6 * (y - x - g), x - y + z, -28 * y]; }, [0.7, 0, 0], 0.015, 4, s => ({ a: s[0], b: s[2], c: s[1] })) },
 
   // ---- mechanical oscillators
-  { id: "pendulum", group: "Oscillators", name: "Double pendulum", mapping: "2d", axes: ["tip x", "tip y"],
+  { id: "pendulum", axis3: "arm-2 speed", group: "Oscillators", name: "Double pendulum", mapping: "2d", axes: ["tip x", "tip y"],
     desc: "Position of the tip of a double pendulum: swings, flips, chaos.",
     make: ode(([t1, t2, w1, w2]) => { const g = 9.81, d = t1 - t2, den = 3 - Math.cos(2 * d);
       return [w1, w2,
         (-3 * g * Math.sin(t1) - g * Math.sin(t1 - 2 * t2) - 2 * Math.sin(d) * (w2 * w2 + w1 * w1 * Math.cos(d))) / den,
         (2 * Math.sin(d) * (2 * w1 * w1 + 2 * g * Math.cos(t1) + w2 * w2 * Math.cos(d))) / den]; },
-      [2.0, 2.5, 0, 0], 0.005, 12, s => ({ a: Math.sin(s[0]) + Math.sin(s[1]), b: -Math.cos(s[0]) - Math.cos(s[1]) })) },
-  { id: "duffing", group: "Oscillators", name: "Forced Duffing", mapping: "2d", axes: ["position", "velocity"],
+      [2.0, 2.5, 0, 0], 0.005, 12, s => ({ a: Math.sin(s[0]) + Math.sin(s[1]), b: -Math.cos(s[0]) - Math.cos(s[1]), c: s[3] })) },
+  { id: "duffing", axis3: "forcing", group: "Oscillators", name: "Forced Duffing", mapping: "2d", axes: ["position", "velocity"],
     desc: "A pushed spring with two wells: jumps chaotically between them.",
     make: ode(([x, v, t]) => [v, -0.3 * v + x - x * x * x + 0.5 * Math.cos(1.2 * t), 1], [0.1, 0, 0], 0.05, 5,
-      s => ({ a: s[0], b: s[1] })) },
+      s => ({ a: s[0], b: s[1], c: Math.cos(1.2 * s[2]) })) },
   { id: "vanderpol", group: "Oscillators", name: "Van der Pol", mapping: "2d", axes: ["position", "velocity"],
     desc: "A self-sustained oscillator: regular, but with sharp relaxations.",
     make: ode(([x, v]) => [v, 2 * (1 - x * x) * v - x], [0.5, 0], 0.05, 6, s => ({ a: s[0], b: s[1] })) },
-  { id: "lissajous", group: "Oscillators", name: "Lissajous", mapping: "2d", axes: ["sine A", "sine B"],
+  { id: "lissajous", axis3: "sine C", group: "Oscillators", name: "Lissajous", mapping: "2d", axes: ["sine A", "sine B"],
     desc: "Two sines with unrelated frequencies: smooth, never quite repeating.",
     make: () => { let t = 0;
       return { step(dt, vol) { t += dt * vol;
-        return { a: Math.sin(2 * Math.PI * 0.21 * t), b: Math.sin(2 * Math.PI * 0.34 * t + 0.7) }; } }; } },
+        return { a: Math.sin(2 * Math.PI * 0.21 * t), b: Math.sin(2 * Math.PI * 0.34 * t + 0.7), c: Math.sin(2 * Math.PI * 0.13 * t + 1.3) }; } }; } },
 
   // ---- discrete maps and fractal functions
   { id: "henon", group: "Maps & fractals", name: "Hénon map", mapping: "2d", axes: ["x", "y"],
@@ -431,13 +530,13 @@ const CURVES = [
   { id: "clifford", group: "Maps & fractals", name: "Clifford attractor", mapping: "2d", axes: ["x", "y"],
     desc: "A discrete attractor with lace-like structure.",
     make: map2(([x, y]) => [Math.sin(-1.4 * y) + Math.cos(-1.4 * x), Math.sin(1.6 * x) + 0.7 * Math.cos(1.6 * y)], [0.1, 0.1]) },
-  { id: "weierstrass", group: "Maps & fractals", name: "Weierstrass function", mapping: "2d", axes: ["W cos", "W sin"],
+  { id: "weierstrass", axis3: "W 3", group: "Maps & fractals", name: "Weierstrass function", mapping: "2d", axes: ["W cos", "W sin"],
     desc: "A sum of ever faster waves: continuous but rough at every scale.",
     make: () => { let t = 0;
-      return { step(dt, vol) { t += dt * vol; let a = 0, b = 0;
+      return { step(dt, vol) { t += dt * vol; let a = 0, b = 0, c = 0;
         for (let n = 0; n < 7; n++) { const amp = Math.pow(0.6, n), f = Math.pow(2, n) * 0.5;
-          a += amp * Math.cos(f * t); b += amp * Math.sin(f * t * 1.13 + n); }
-        return { a, b }; } }; } },
+          a += amp * Math.cos(f * t); b += amp * Math.sin(f * t * 1.13 + n); c += amp * Math.sin(f * t * 0.87 + 2 * n); }
+        return { a, b, c }; } }; } },
 
   // ---- your data
   { id: "csv", group: "Your data", name: "Stock from CSV…", mapping: "deriv", axes: ["close", "volume"], data: true,
@@ -513,19 +612,24 @@ const state = {
   // (smoothed, normalised) rate of change of level n-1.
   pos: Array.from({ length: LEVELS }, () => ({ x: 0.5, y: 0.5 })),
   history: [], tick: 0, patStep: 0, playing: false,
+  hasC: false, // the curve has a native third dimension
+  z: 0.5,      // third dimension in [0,1] (drives velocity in "3rd dimension" mode)
 };
 let sig; // per-run signal state
 function freshSignal() {
   return { prevA: null, d1: 0, prevD1: 0, d2: 0, prevB: null, dB: 0,
-    rA: new Rolling(), rB: new Rolling(), rD1: new Rolling(), rD2: new Rolling(), rDB: new Rolling(),
-    lv: Array.from({ length: LEVELS }, () => ({ prevX: null, prevY: null, sx: 0, sy: 0, rX: new Rolling(), rY: new Rolling() })) };
+    rA: new Rolling(), rB: new Rolling(), rD1: new Rolling(), rD2: new Rolling(), rDB: new Rolling(), rC: new Rolling(),
+    lv: Array.from({ length: LEVELS }, () => ({ prevX: null, prevY: null, sx: 0, sy: 0, rX: new Rolling(), rY: new Rolling() })),
+    // leaky integral of the main cursor around its slow mean (no drift)
+    int: { ix: 0, iy: 0, mx: null, my: null, rX: new Rolling(), rY: new Rolling() } };
 }
 
 function resetSource() {
   state.source = SOURCES[state.sourceName]();
   sig = freshSignal();
   state.history = [];
-  for (const L of layers) L.voices = [null, null, null, null];
+  v3.pts = []; v3.box = null; v3.delayBuf = [];
+  for (const L of layers) { L.voices = [null, null, null, null]; L.lastPlayed = [null, null, null, null]; }
   for (let i = 0; i < 80; i++) advance(1); // warm-up so normalisation has a window
 }
 
@@ -533,7 +637,7 @@ function advance(steps) {
   const vol = +el.vol.value, alpha = +el.smooth.value, win = +el.window.value, dt = 0.05;
   const s = sig;
   for (let k = 0; k < steps; k++) {
-    const { a, b } = state.source.step(dt, vol);
+    const { a, b, c } = state.source.step(dt, vol);
     const raw = s.prevA == null ? 0 : (a - s.prevA) / dt;
     s.prevA = a;
     s.prevD1 = s.d1;
@@ -552,7 +656,7 @@ function advance(steps) {
     state.pos[0].x = clamp01(x); state.pos[0].y = clamp01(y);
 
     // derivative chain: level n = rate of change of level n-1
-    for (let l = 1; l < LEVELS; l++) {
+    for (let l = 1; l <= 2; l++) {
       const src = state.pos[l - 1], d = s.lv[l];
       const rx = d.prevX == null ? 0 : src.x - d.prevX;
       const ry = d.prevY == null ? 0 : src.y - d.prevY;
@@ -563,6 +667,20 @@ function advance(steps) {
       state.pos[l].x = clamp01(d.rX.normSym(d.sx));
       state.pos[l].y = clamp01(d.rY.normSym(d.sy));
     }
+    // integral: accumulates the main cursor's distance from its slow mean.
+    // The leak and the longer window keep it bounded and make it move slowly.
+    const I = s.int, p0 = state.pos[0];
+    if (I.mx == null) { I.mx = p0.x; I.my = p0.y; }
+    I.mx += 0.01 * (p0.x - I.mx); I.my += 0.01 * (p0.y - I.my);
+    I.ix = 0.995 * I.ix + (p0.x - I.mx) * dt;
+    I.iy = 0.995 * I.iy + (p0.y - I.my) * dt;
+    I.rX.push(I.ix, win * 3); I.rY.push(I.iy, win * 3);
+    state.pos[INT].x = clamp01(I.rX.norm(I.ix));
+    state.pos[INT].y = clamp01(I.rY.norm(I.iy));
+    // third dimension: native when the curve has one, otherwise acceleration of the main X
+    state.hasC = typeof c === "number" && isFinite(c);
+    if (state.hasC) { s.rC.push(c, win); state.z = clamp01(s.rC.norm(c)); } else state.z = state.pos[2].x;
+    push3d(a, b, c);
     state.history.push(state.pos.map(p => [p.x, p.y]));
     if (state.history.length > HIST) state.history.shift();
   }
@@ -571,21 +689,24 @@ function advance(steps) {
 // ---------------------------------------------------------------------------
 // Layers: three Music Mouse instruments sharing harmony and tempo
 // ---------------------------------------------------------------------------
-function makeLayer(id, level, name, sub, colorVar, midiBase, d) {
-  return { id, level, name, sub, colorVar, midiBase, enabled: true,
-    voicesOn: [true, true, true, true], voices: [null, null, null, null],
+function makeLayer(id, level, name, sub, colorVar, midiCh, d) {
+  return { id, level, name, sub, colorVar, midiCh, enabled: true,
+    voicesOn: d.voicesOn || [true, true, true, true], voices: [null, null, null, null],
     treatment: d.treatment, timbre: d.timbre, octave: d.octave || 0, detune: 0, gain: d.gain, articulation: "legato",
+    rate: d.rate || "16n", minJump: 0, lastPlayed: [null, null, null, null], patStep: 0,
     arpIdx: 0, fired: new Set(), firedAt: 0, ui: null };
 }
 // order = left-to-right panel order
+// midiCh(voice) -> 0-based MIDI channel: main 1-4, derivative 5-8, 2nd derivative 11-14 (skips drums on 10), integral 16
 const layers = [
-  makeLayer("d2", 2, "2nd derivative", "acceleration", "--d2", 10, { treatment: "improvise", timbre: "bell", gain: 0.55, octave: 1 }),
-  makeLayer("d1", 1, "Derivative", "velocity", "--d1", 4, { treatment: "arpeggio", timbre: "pluck", gain: 0.7 }),
-  makeLayer("main", 0, "Main", "the curve", "--main", 0, { treatment: "chord", timbre: "piano", gain: 0.8 }),
+  makeLayer("d2", 2, "2nd derivative", "acceleration", "--d2", v => 10 + v, { treatment: "improvise", timbre: "bell", gain: 0.55, octave: 1, rate: "16n" }),
+  makeLayer("d1", 1, "Derivative", "velocity", "--d1", v => 4 + v, { treatment: "arpeggio", timbre: "pluck", gain: 0.7, rate: "8t" }),
+  makeLayer("main", 0, "Main", "the curve", "--main", v => v, { treatment: "chord", timbre: "piano", gain: 0.8, rate: "16n" }),
+  makeLayer("int", INT, "Integral", "slow bass", "--int", () => 15, { treatment: "arpeggio", timbre: "bass", gain: 0.8, octave: 0, rate: "4n", voicesOn: [false, true, false, false] }),
 ];
 const layerById = id => layers.find(L => L.id === id);
 const layerIntensity = L => {
-  if (L.level === 0) return clamp01(Math.abs(sig.rD1.normSym(sig.d1) - 0.5) * 2);
+  if (L.level === 0 || L.level === INT) return clamp01(Math.abs(sig.rD1.normSym(sig.d1) - 0.5) * 2);
   const p = state.pos[L.level];
   return clamp01(Math.max(Math.abs(p.x - 0.5), Math.abs(p.y - 0.5)) * 2);
 };
@@ -638,8 +759,46 @@ function ensureInstruments() {
     modulationEnvelope: { attack: 0.001, decay: 0.6, sustain: 0, release: 0.5 },
   }).connect(rev);
   bell.volume.value = -20;
-  for (const p of [synth, pluck, bell]) p.maxPolyphony = 16;
-  inst = { piano, synth, pluck, bell };
+  const bass = new Tone.PolySynth(Tone.MonoSynth, {
+    oscillator: { type: "sawtooth" },
+    filter: { Q: 2, type: "lowpass", rolloff: -24 },
+    envelope: { attack: 0.01, decay: 0.3, sustain: 0.6, release: 0.5 },
+    filterEnvelope: { attack: 0.005, decay: 0.25, sustain: 0.3, release: 0.5, baseFrequency: 120, octaves: 2.5 },
+  }).toDestination(); // dry: reverb muddies the low end
+  bass.volume.value = -14;
+  const poly = (voice, opts, vol, dest = rev) => { const p = new Tone.PolySynth(voice, opts); p.volume.value = vol; p.connect(dest); return p; };
+  const dry = Tone.getDestination();
+  const chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.6, wet: 0.5 }).connect(rev).start();
+  const organ = poly(Tone.Synth, { oscillator: { type: "custom", partials: [1, 0.6, 0.3, 0.25, 0, 0.15, 0, 0.1] },
+    envelope: { attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.15 } }, -20, chorus);
+  const epiano = poly(Tone.FMSynth, { harmonicity: 1, modulationIndex: 6, oscillator: { type: "sine" },
+    envelope: { attack: 0.002, decay: 1.4, sustain: 0.1, release: 0.8 },
+    modulation: { type: "sine" }, modulationEnvelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.3 } }, -14, chorus);
+  // plucked string: FM with a fast-decaying modulator (no AudioWorklet needed)
+  const harp = poly(Tone.FMSynth, { harmonicity: 1, modulationIndex: 1.8, oscillator: { type: "triangle" },
+    envelope: { attack: 0.001, decay: 1.6, sustain: 0, release: 1.2 },
+    modulation: { type: "sawtooth" }, modulationEnvelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 } }, -14);
+  const marimba = poly(Tone.FMSynth, { harmonicity: 4, modulationIndex: 2.5, oscillator: { type: "sine" },
+    envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.3 },
+    modulationEnvelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.05 } }, -12);
+  const pad = poly(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 30 },
+    envelope: { attack: 0.6, decay: 0.4, sustain: 0.7, release: 2 } }, -26,
+    new Tone.Filter(1400, "lowpass").connect(chorus));
+  const strings = poly(Tone.AMSynth, { harmonicity: 1.005, oscillator: { type: "fatsawtooth", count: 2, spread: 15 },
+    envelope: { attack: 0.35, decay: 0.2, sustain: 0.8, release: 1.2 },
+    modulation: { type: "sine" } }, -26, new Tone.Filter(2200, "lowpass").connect(rev));
+  const choir = poly(Tone.Synth, { oscillator: { type: "fattriangle", count: 3, spread: 20 },
+    envelope: { attack: 0.25, decay: 0.3, sustain: 0.6, release: 1.8 } }, -18, chorus);
+  const sub = poly(Tone.MonoSynth, { oscillator: { type: "sine" }, filter: { type: "lowpass", frequency: 400 },
+    envelope: { attack: 0.01, decay: 0.2, sustain: 0.8, release: 0.4 },
+    filterEnvelope: { baseFrequency: 300, octaves: 0 } }, -8, dry);
+  const acid = poly(Tone.MonoSynth, { oscillator: { type: "square" }, filter: { Q: 8, type: "lowpass", rolloff: -24 },
+    envelope: { attack: 0.005, decay: 0.2, sustain: 0.3, release: 0.2 },
+    filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.1, release: 0.2, baseFrequency: 180, octaves: 4 } }, -18, dry);
+  const tom = poly(Tone.MembraneSynth, { pitchDecay: 0.04, octaves: 3,
+    envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.4 } }, -10);
+  for (const p of [synth, pluck, bell, bass, organ, epiano, harp, marimba, pad, strings, choir, sub, acid, tom]) p.maxPolyphony = 24;
+  inst = { piano, synth, pluck, bell, bass, organ, epiano, harp, marimba, pad, strings, choir, sub, acid, tom };
 }
 async function setupMIDI() {
   if (!navigator.requestMIDIAccess) { setStatus("Web MIDI is not supported by this browser (use Chrome)."); return; }
@@ -655,7 +814,7 @@ async function setupMIDI() {
 function playNote(L, voice, midi, dur, vel, time) {
   if (el.output.value === "midi") {
     if (!midiOut) return;
-    const ch = L.midiBase + voice; // main 1-4, derivative 5-8, second derivative 11-14 (skips drum ch 10)
+    const ch = L.midiCh(voice);
     const at = performance.now() + Math.max(0, (time - Tone.now()) * 1000);
     midiOut.send([0x90 | ch, midi, Math.round(vel * 127)], at);
     midiOut.send([0x80 | ch, midi, 0], at + dur * 1000);
@@ -663,24 +822,41 @@ function playNote(L, voice, midi, dur, vel, time) {
   }
   let i = inst[L.timbre];
   if (L.timbre === "piano" && !inst.piano.loaded) i = inst.synth;
-  i.triggerAttackRelease(Tone.Frequency(midi, "midi").toFrequency(), dur, time, vel);
+  const f = Tone.Frequency(midi, "midi").toFrequency();
+  i.triggerAttackRelease(f, dur, time, vel);
 }
 
 // ---------------------------------------------------------------------------
-// Clock: one tick per 16th note, all layers on the same tick
+// Clock: a fine grid (48 ticks per bar). The curve advances every 16th as
+// before; each panel plays on its own subdivision, so rhythms can differ.
 // ---------------------------------------------------------------------------
 function onTick(time) {
-  advance(+el.speed.value);
+  if (state.tick % 3 === 0) advance(+el.speed.value);
   const pat = +el.pattern.value;
-  let patOffset = 0;
-  if (pat) { const p = PATTERNS[pat]; patOffset = p[state.patStep % p.length]; state.patStep++; }
   const sixteenth = Tone.Time("16n").toSeconds();
-  for (const L of layers) runLayer(L, time, patOffset, pat, sixteenth);
+  for (const L of layers) {
+    const every = RATE_TICKS[L.rate];
+    if (state.tick % every) continue;
+    let patOffset = 0;
+    if (pat) { const p = PATTERNS[pat]; patOffset = p[L.patStep % p.length]; L.patStep++; }
+    runLayer(L, time, patOffset, pat, sixteenth, every * sixteenth / 3);
+  }
   state.tick++;
 }
 
-function runLayer(L, time, patOffset, pat, sixteenth) {
-  const dur = L.articulation === "legato" ? sixteenth * 3 : sixteenth * 0.5; // per-panel articulation
+// velocity (0..1): how hard the note is played
+function noteVelocity(intensity) {
+  switch (el.dynamics.value) {
+    case "speed": return 0.35 + 0.6 * intensity;
+    case "z": return 0.2 + 0.75 * state.z;
+    case "dist": { const p = state.pos[0]; return 0.2 + 0.75 * clamp01(Math.hypot(p.x - 0.5, p.y - 0.5) * 2); }
+    default: return 0.75;
+  }
+}
+
+function runLayer(L, time, patOffset, pat, sixteenth, step) {
+  // per-panel articulation, relative to the panel's own step
+  const dur = L.articulation === "legato" ? Math.max(step * 1.2, sixteenth * 3) : Math.min(step * 0.5, sixteenth);
   const prev = L.voices;
   const next = computeVoices(L, patOffset);
   L.voices = next;
@@ -707,9 +883,145 @@ function runLayer(L, time, patOffset, pat, sixteenth) {
         fire.add(active[Math.floor(Math.random() * active.length)]);
       break;
   }
-  const base = el.dynamics.checked ? 0.35 + 0.6 * intensity : 0.75;
+  // min jump: a voice sounds only if it moved far enough from its last played note
+  if (L.minJump) for (const i of [...fire]) {
+    const last = L.lastPlayed[i];
+    if (last != null && Math.abs(next[i] - last) < L.minJump) fire.delete(i);
+  }
+  for (const i of fire) L.lastPlayed[i] = next[i];
+  const base = noteVelocity(intensity);
   for (const i of fire) playNote(L, i, next[i], dur, base * L.gain * (i === 0 ? 1 : 0.8), time);
-  if (fire.size) Tone.Draw.schedule(() => { L.fired = fire; L.firedAt = performance.now(); }, time);
+  if (fire.size) Tone.Draw.schedule(() => {
+    L.fired = fire; L.firedAt = performance.now();
+    const last = v3.pts[v3.pts.length - 1]; // mark the note on the 3D trail
+    if (last && !last.n) last.n = L.colorVar;
+  }, time);
+}
+
+// ---------------------------------------------------------------------------
+// 3D view: a perspective projection on a 2D canvas (no library)
+// ---------------------------------------------------------------------------
+const V3_N = 1400, V3_TAU = 8;
+const v3 = { open: false, mode: "native", pts: [], box: null, delayBuf: [],
+  yaw: 0.7, pitch: 0.35, zoom: 1, drag: null };
+const v3Mode = () => (v3.mode === "native" && !state.hasC ? "phase" : v3.mode);
+function push3d(a, b, c) {
+  const d = v3.delayBuf, x = state.pos[0].x;
+  d.push(x); if (d.length > 2 * V3_TAU + 1) d.shift();
+  let P = null;
+  const m = v3Mode();
+  if (m === "native") P = [a, b, c];
+  else if (m === "phase") P = [state.pos[0].x, state.pos[1].x, state.pos[2].x];
+  else if (d.length === 2 * V3_TAU + 1) P = [d[d.length - 1], d[V3_TAU], d[0]];
+  if (!P || !P.every(isFinite)) return;
+  v3.pts.push(P);
+  if (v3.pts.length > V3_N) v3.pts.shift();
+}
+function v3AxisNames() {
+  const m = v3Mode(), cv = curveById(state.sourceName);
+  if (m === "phase") return ["x", "ẋ (velocity)", "ẍ (acceleration)"];
+  if (m === "delay") return ["x(t)", "x(t−τ)", "x(t−2τ)"];
+  const [a, b] = state.sourceName === "pair" ? [pairNames.x, pairNames.y] : cv.axes;
+  return [a, b, cv.axis3 || "c"];
+}
+function v3Describe() {
+  const m = v3Mode(), cv = curveById(state.sourceName);
+  const why = v3.mode === "native" && m !== "native" ? ` ${cv.name} has no third dimension, so the phase space is shown.` : "";
+  const txt = { native: `${cv.name} in its own three dimensions.`,
+    phase: "The main X against its velocity and acceleration: the same quantities the panels play.",
+    delay: "The main X against itself a moment earlier and two moments earlier (Takens embedding): recovers the shape of the system behind a single series." }[m];
+  el.v3Desc.textContent = txt + why;
+}
+function open3d() {
+  v3.open = true; el.view3d.classList.remove("hidden"); v3Describe();
+  el.v3Mode.value = v3.mode; el.v3Close.focus({ preventScroll: true });
+}
+function close3d() { v3.open = false; el.view3d.classList.add("hidden"); el.open3d.focus({ preventScroll: true }); }
+
+function draw3d() {
+  const [ctx, w, h] = fitCanvas(el.v3Canvas);
+  ctx.clearRect(0, 0, w, h);
+  const P = v3.pts, n = P.length;
+  if (n < 3) return;
+  // bounding box, eased so the view doesn't jump
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of P) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+  if (!v3.box) v3.box = { lo: lo.slice(), hi: hi.slice() };
+  else for (let k = 0; k < 3; k++) { v3.box.lo[k] += 0.04 * (lo[k] - v3.box.lo[k]); v3.box.hi[k] += 0.04 * (hi[k] - v3.box.hi[k]); }
+  const ctr = [0, 1, 2].map(k => (v3.box.lo[k] + v3.box.hi[k]) / 2);
+  const half = [0, 1, 2].map(k => Math.max((v3.box.hi[k] - v3.box.lo[k]) / 2, 1e-9));
+  // data axes -> scene: a = right, b = up, c = depth
+  const norm = p => [(p[0] - ctr[0]) / half[0], (p[1] - ctr[1]) / half[1], (p[2] - ctr[2]) / half[2]];
+  if (el.v3Spin.checked && !v3.drag) v3.yaw += 0.0025;
+  const cy = Math.cos(v3.yaw), sy = Math.sin(v3.yaw), cp = Math.cos(v3.pitch), sp = Math.sin(v3.pitch);
+  const S = Math.min(w, h) * 0.3 * v3.zoom, D = 4;
+  const proj = q => {
+    const x = q[0] * cy + q[2] * sy, z0 = -q[0] * sy + q[2] * cy;
+    const y = q[1] * cp - z0 * sp, z = q[1] * sp + z0 * cp;
+    const f = D / (D + z);
+    return [w / 2 + x * S * f, h / 2 - y * S * f, z];
+  };
+  // box wireframe + axis names
+  ctx.lineWidth = 1; ctx.strokeStyle = C["--grid"];
+  const corners = [];
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push([x, y, z]);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+    const a = corners[i], b = corners[j];
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) !== 2) continue;
+    const pa = proj(a), pb = proj(b); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]);
+  }
+  ctx.stroke();
+  const names = v3AxisNames();
+  ctx.font = "12px system-ui"; ctx.fillStyle = C["--muted"];
+  [[[1.15, -1, -1], names[0]], [[-1, 1.12, -1], names[1]], [[-1, -1, 1.15], names[2]]].forEach(([q, t]) => {
+    const pq = proj(q), tw = ctx.measureText(t).width;
+    ctx.fillText(t, Math.max(4, Math.min(w - tw - 4, pq[0] - 10)), Math.max(14, Math.min(h - 4, pq[1])));
+  });
+  // trail: older = fainter, farther = fainter
+  const Q = P.map(p => proj(norm(p)));
+  const col = C["--main"];
+  ctx.strokeStyle = col; ctx.lineCap = "round";
+  for (let i = 1; i < n; i++) {
+    const age = i / n, depth = 0.35 + 0.65 * clamp01(1 - (Q[i][2] + 1.5) / 3);
+    ctx.globalAlpha = age * age * depth * 0.9;
+    ctx.lineWidth = 0.6 + 1.6 * depth;
+    ctx.beginPath(); ctx.moveTo(Q[i - 1][0], Q[i - 1][1]); ctx.lineTo(Q[i][0], Q[i][1]); ctx.stroke();
+  }
+  // note dots on the trail
+  for (let i = 0; i < n; i++) {
+    const cvar = P[i].n; if (!cvar) continue;
+    ctx.globalAlpha = 0.2 + 0.8 * (i / n);
+    ctx.fillStyle = C[cvar];
+    ctx.beginPath(); ctx.arc(Q[i][0], Q[i][1], 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // velocity and acceleration arrows from the cursor
+  const k = 3;
+  if (n > 2 * k + 1) {
+    const p0 = norm(P[n - 1]), p1 = norm(P[n - 1 - k]), p2 = norm(P[n - 1 - 2 * k]);
+    const vel = p0.map((v, i) => v - p1[i]), acc = p0.map((v, i) => v - 2 * p1[i] + p2[i]);
+    const arrow = (vec, gain, color) => {
+      let len = Math.hypot(...vec) * gain;
+      if (len < 1e-4) return;
+      const sc = Math.min(len, 0.7) / Math.hypot(...vec);
+      const a = proj(p0), b = proj(p0.map((v, i) => v + vec[i] * sc));
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - 9 * Math.cos(ang - 0.4), b[1] - 9 * Math.sin(ang - 0.4));
+      ctx.lineTo(b[0] - 9 * Math.cos(ang + 0.4), b[1] - 9 * Math.sin(ang + 0.4)); ctx.fill();
+    };
+    arrow(vel, 6, C["--d1"]);
+    arrow(acc, 30, C["--d2"]);
+  }
+  // cursor: flashes when the main panel plays
+  const c0 = Q[n - 1], L = layerById("main");
+  const flash = Math.max(0, 1 - (performance.now() - L.firedAt) / 250);
+  ctx.fillStyle = col;
+  ctx.globalAlpha = 0.25 * flash; ctx.beginPath(); ctx.arc(c0[0], c0[1], 10 + 14 * flash, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(c0[0], c0[1], 5 + 3 * flash, 0, Math.PI * 2); ctx.fill();
 }
 
 // ---------------------------------------------------------------------------
@@ -718,7 +1030,7 @@ function runLayer(L, time, patOffset, pat, sixteenth) {
 let C = {}; // colour cache, refreshed once per frame
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
-  for (const n of ["--ink","--muted","--grid","--gridC","--x","--y","--main","--d1","--d2"]) C[n] = cs.getPropertyValue(n).trim();
+  for (const n of ["--ink","--muted","--grid","--gridC","--x","--y","--main","--d1","--d2","--int"]) C[n] = cs.getPropertyValue(n).trim();
 }
 function fitCanvas(c) {
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -729,12 +1041,12 @@ function fitCanvas(c) {
   return [ctx, r.width, r.height];
 }
 
-// three stacked bands: main, derivative, second derivative
+// four stacked bands: integral, main, derivative, second derivative
 function drawCurve() {
   const [ctx, w, h] = fitCanvas(el.curve);
   ctx.clearRect(0, 0, w, h);
   const H = state.history;
-  const bands = [layerById("main"), layerById("d1"), layerById("d2")];
+  const bands = [layerById("int"), layerById("main"), layerById("d1"), layerById("d2")];
   const bh = h / bands.length, pad = 5, left = 118;
   ctx.font = "11px system-ui";
   bands.forEach((L, b) => {
@@ -774,7 +1086,7 @@ function drawGrid(L) {
   ys.forEach((m, i) => { const py = h - (i / (ys.length - 1)) * h;
     ctx.strokeStyle = m % 12 === rootPc ? C["--gridC"] : C["--grid"];
     ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke(); });
-  if (L.level > 0) { // centre cross = previous level at rest
+  if (L.level === 1 || L.level === 2) { // centre cross = previous level at rest
     ctx.strokeStyle = C["--gridC"]; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
     ctx.setLineDash([]);
@@ -811,13 +1123,13 @@ function baseAxisNames() {
 }
 function axisNames(L) {
   const [a, b] = baseAxisNames();
-  const pre = ["", "velocity of ", "acceleration of "][L.level];
+  const pre = ["", "velocity of ", "acceleration of ", "integral of "][L.level];
   return [pre + a, pre + b];
 }
 
 function drawTable() {
   const now = performance.now();
-  const order = [layerById("main"), layerById("d1"), layerById("d2")];
+  const order = [layerById("int"), layerById("main"), layerById("d1"), layerById("d2")];
   const cell = L => i => {
     if (!L.voicesOn[i]) return `<td class="muted">off</td>`;
     const hot = now - L.firedAt < 180 && L.fired.has(i);
@@ -830,6 +1142,9 @@ function drawTable() {
     html += `<tr><td>${VOICE_LABELS[i]}</td><td class="muted">${VOICE_AXIS[i]}</td>${order.map(L => cell(L)(i)).join("")}</tr>`;
   html += `<tr class="sep"><td>X coordinate</td><td class="muted">${ax}</td>${order.map(L => `<td>${state.pos[L.level].x.toFixed(2)}</td>`).join("")}</tr>`;
   html += `<tr><td>Y coordinate</td><td class="muted">${ay}</td>${order.map(L => `<td>${state.pos[L.level].y.toFixed(2)}</td>`).join("")}</tr>`;
+  const vel = Math.round(noteVelocity(layerIntensity(layerById("main"))) * 127);
+  html += `<tr><td>Z (3rd dim.)</td><td class="muted">${state.hasC ? (curveById(state.sourceName).axis3 || "c") : "accel. of x"}</td>` +
+    `<td colspan="4">${state.z.toFixed(2)} <span class="muted">· velocity ${vel}/127</span></td></tr>`;
   el.table.innerHTML = html;
 }
 
@@ -837,8 +1152,8 @@ let idleCounter = 0, frameN = 0;
 function frame() {
   if (!state.playing && ++idleCounter % 4 === 0) { advance(1); for (const L of layers) L.voices = computeVoices(L, 0); }
   if (frameN++ % 30 === 0) readColors(); // theme can change; no need to read styles every frame
-  drawCurve();
-  for (const L of layers) drawGrid(L);
+  if (v3.open) draw3d();
+  else { drawCurve(); for (const L of layers) drawGrid(L); }
   if (frameN % 3 === 0) drawTable(); // 20 fps is plenty for text
   requestAnimationFrame(frame);
 }
@@ -850,7 +1165,7 @@ const el = {};
 for (const id of ["play","reset","status","source","csvRow","csvFile","mapping","speed","vol","smooth","window","mode",
   "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
   "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr",
-  "gallery","galGrid","galClose","openGallery"]) el[id] = document.getElementById(id);
+  "gallery","galGrid","galClose","openGallery","open3d","view3d","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc"]) el[id] = document.getElementById(id);
 const setStatus = t => { el.status.textContent = t; };
 
 // build the three layer panels from the template
@@ -865,10 +1180,13 @@ for (const L of layers) {
     treatment: host.querySelector(".treatment"), timbre: host.querySelector(".timbre"),
     octave: host.querySelector(".octave"), detune: host.querySelector(".detune"),
     gain: host.querySelector(".gain"), articulation: host.querySelector(".articulation"),
+    rate: host.querySelector(".rate"), minJump: host.querySelector(".minjump"),
     vbtns: [...host.querySelectorAll(".vbtn")] };
   L.ui = ui;
   ui.treatment.value = L.treatment; ui.timbre.value = L.timbre; ui.gain.value = L.gain; ui.octave.value = L.octave;
-  ui.articulation.value = L.articulation;
+  ui.articulation.value = L.articulation; ui.rate.value = L.rate; ui.minJump.value = L.minJump;
+  ui.rate.addEventListener("change", () => { L.rate = ui.rate.value; });
+  ui.minJump.addEventListener("change", () => { L.minJump = +ui.minJump.value; });
   ui.articulation.addEventListener("change", () => { L.articulation = ui.articulation.value; syncGlobalArticulation(); });
   ui.enabled.addEventListener("change", () => { L.enabled = ui.enabled.checked; });
   ui.treatment.addEventListener("change", () => { L.treatment = ui.treatment.value; });
@@ -876,7 +1194,7 @@ for (const L of layers) {
   ui.octave.addEventListener("change", () => { L.octave = +ui.octave.value; });
   ui.detune.addEventListener("change", () => { L.detune = +ui.detune.value; });
   ui.gain.addEventListener("input", () => { L.gain = +ui.gain.value; });
-  ui.vbtns.forEach(b => b.addEventListener("click", () => toggleVoice(L, +b.dataset.v)));
+  ui.vbtns.forEach((b, i) => { b.classList.toggle("on", L.voicesOn[i]); b.addEventListener("click", () => toggleVoice(L, i)); });
 }
 function toggleVoice(L, v) {
   L.voicesOn[v] = !L.voicesOn[v];
@@ -899,7 +1217,7 @@ function syncLabels() {
   for (const id of ["speed","vol","smooth","window","transpose","tempo","corr"])
     document.getElementById(id + "V").textContent = el[id].value;
   const [a, b] = baseAxisNames();
-  el.legAxes.textContent = `X = ${a} · Y = ${b} · each band is the velocity of the one above`;
+  el.legAxes.textContent = `X = ${a} · Y = ${b} · each band is the derivative of the one above`;
   Tone.Transport.bpm.value = +el.tempo.value;
 }
 document.querySelectorAll(".controls input[type=range], .controls select").forEach(n => n.addEventListener("input", syncLabels));
@@ -1021,12 +1339,32 @@ el.output.addEventListener("change", () => {
 });
 el.midiPort.addEventListener("change", () => { midiOut = midiAccess && midiAccess.outputs.get(el.midiPort.value); });
 
+// ---- 3D view wiring
+el.open3d.addEventListener("click", open3d);
+el.v3Close.addEventListener("click", close3d);
+el.v3Mode.addEventListener("change", () => { v3.mode = el.v3Mode.value; v3.pts = []; v3.box = null; v3Describe(); });
+el.v3Canvas.addEventListener("pointerdown", e => {
+  v3.drag = { x: e.clientX, y: e.clientY }; el.v3Canvas.setPointerCapture(e.pointerId); el.v3Canvas.classList.add("drag");
+});
+el.v3Canvas.addEventListener("pointermove", e => {
+  if (!v3.drag) return;
+  v3.yaw += (e.clientX - v3.drag.x) * 0.008;
+  v3.pitch = Math.max(-1.45, Math.min(1.45, v3.pitch + (e.clientY - v3.drag.y) * 0.008));
+  v3.drag = { x: e.clientX, y: e.clientY };
+});
+const endDrag = () => { v3.drag = null; el.v3Canvas.classList.remove("drag"); };
+el.v3Canvas.addEventListener("pointerup", endDrag);
+el.v3Canvas.addEventListener("pointercancel", endDrag);
+el.v3Canvas.addEventListener("wheel", e => {
+  e.preventDefault(); v3.zoom = Math.max(0.4, Math.min(3, v3.zoom * Math.exp(-e.deltaY * 0.001)));
+}, { passive: false });
+
 let loopId = null;
 async function togglePlay() {
   await Tone.start();
   ensureInstruments();
   if (!state.playing) {
-    if (loopId == null) loopId = Tone.Transport.scheduleRepeat(onTick, "16n");
+    if (loopId == null) loopId = Tone.Transport.scheduleRepeat(onTick, TICK);
     Tone.Transport.start(); state.playing = true; el.play.textContent = "■ Stop";
     if (!inst.piano.loaded) setStatus("Loading the piano… (the synth plays meanwhile)");
   } else {
@@ -1043,13 +1381,15 @@ function cycleSelect(sel, dir) {
 let lastPattern = "1";
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && e.target.type === "file") return;
-  if (e.metaKey || e.ctrlKey) return;
+  if (e.metaKey) return;
+  if (e.ctrlKey && !/^Digit[1-4]$|^Key[QWER]$/.test(e.code)) return;
   if (!el.gallery.classList.contains("hidden")) { if (e.code === "Escape") closeGallery(); return; }
+  if (v3.open && e.code === "Escape") { close3d(); return; }
   const code = e.code, k = e.key;
   const modes = { KeyA: "chromatic", KeyS: "octatonic", KeyD: "midEastern", KeyF: "diatonic", KeyG: "pentatonic", KeyH: "quartal" };
   const treats = { KeyQ: "chord", KeyW: "arpeggio", KeyE: "line", KeyR: "improvise" };
-  // no modifier = main, Shift = derivative, Option/Alt = second derivative
-  const target = e.altKey ? layerById("d2") : e.shiftKey ? layerById("d1") : layerById("main");
+  // no modifier = main, Shift = derivative, Option/Alt = second derivative, Ctrl = integral
+  const target = e.ctrlKey ? layerById("int") : e.altKey ? layerById("d2") : e.shiftKey ? layerById("d1") : layerById("main");
   if (/^Digit[1-4]$/.test(code)) { e.preventDefault(); toggleVoice(target, +code.slice(5) - 1); return; }
   if (treats[code]) { e.preventDefault(); setTreatment(target, treats[code]); return; }
   if (e.altKey) return;
@@ -1058,6 +1398,7 @@ document.addEventListener("keydown", e => {
   else if (code === "KeyZ") toggleLayer(layerById("d2"));
   else if (code === "KeyX") toggleLayer(layerById("d1"));
   else if (code === "KeyC") toggleLayer(layerById("main"));
+  else if (code === "KeyV") toggleLayer(layerById("int"));
   else if (code === "KeyP") { if (el.pattern.value === "0") setSelect(el.pattern, lastPattern); else { lastPattern = el.pattern.value; setSelect(el.pattern, "0"); } }
   else if (code === "BracketLeft" || code === "BracketRight") cycleSelect(el.pattern, code === "BracketRight" ? 1 : -1);
   else if (k === "," || k === ".") { el.transpose.value = +el.transpose.value + (k === "." ? 1 : -1); syncLabels(); }
@@ -1065,6 +1406,7 @@ document.addEventListener("keydown", e => {
   else if (code === "KeyL") setAllArticulation(layers.every(L => L.articulation === "legato") ? "staccato" : "legato");
   else if (code === "ArrowUp" || code === "ArrowDown") { e.preventDefault(); el.tempo.value = +el.tempo.value + (code === "ArrowUp" ? 5 : -5); syncLabels(); }
   else if (code === "Digit0") resetSource();
+  else if (code === "KeyT") v3.open ? close3d() : open3d();
 });
 
 readColors();
