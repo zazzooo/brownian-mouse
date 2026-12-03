@@ -18,10 +18,16 @@ Ogni pannello ha le sue voci (1–4), trattamento, timbro, ottava, volume e uno 
 
 Apri il [link online](https://zazzooo.github.io/brownian-mouse/), oppure apri `index.html` in locale in un browser (Chrome consigliato), e premi **Play** o **Space**. Non serve installare niente: Tone.js e i campioni di pianoforte vengono caricati da CDN. L'interfaccia è in inglese.
 
-### Sorgenti
-- Ornstein-Uhlenbeck, moto browniano, titolo sintetico (GBM), Lorenz, Lissajous
-- **Titolo da CSV**: un file con colonna `Close` (es. export storico di Yahoo Finance o stooq.com)
-- **Due titoli (X/Y)**: due CSV allineati per data, oppure due titoli sintetici con correlazione regolabile
+### Curve
+All'apertura una galleria mostra tutte le curve con un'anteprima: scegli quella di partenza e l'app calcola dal vivo derivata e derivata seconda. Il pulsante **Curves…** riapre la galleria in qualsiasi momento.
+
+- **Processi casuali**: Ornstein-Uhlenbeck, moto browniano, volo di Lévy, titolo sintetico (GBM), due titoli sintetici correlati
+- **Attrattori caotici**: Lorenz, Rössler, Aizawa, Thomas, Halvorsen, circuito di Chua
+- **Oscillatori**: doppio pendolo, Duffing forzato, Van der Pol, Lissajous
+- **Mappe e frattali**: mappa di Hénon, mappa logistica, attrattore di Clifford, funzione di Weierstrass
+- **I tuoi dati**: un titolo da CSV (colonna `Close`, es. export di Yahoo Finance o stooq.com) oppure due CSV allineati per data, uno per asse
+
+La versione precedente, senza galleria, è salvata nel tag `v1.0`.
 
 ### Tastiera
 | Tasti | Azione |

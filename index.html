@@ -66,6 +66,21 @@
   .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
   .hidden { display: none !important; }
   #status { font-size: 12px; color: var(--muted); }
+  .overlay { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .overlay-box { width: min(1180px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; }
+  .ov-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 4px; }
+  .ov-head h1 { font-size: 20px; margin: 0 0 4px; }
+  .ov-head p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
+  .gal-group { margin: 18px 0 8px; }
+  .gal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .card { display: flex; flex-direction: column; gap: 6px; text-align: left; background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px; cursor: pointer; font: inherit; font-weight: 400; }
+  .card:hover, .card:focus-visible { border-color: var(--main); outline: none; }
+  .card.current { border-color: var(--main); box-shadow: 0 0 0 1px var(--main) inset; }
+  .card canvas { aspect-ratio: 4 / 3; background: var(--panel); border-radius: 6px; }
+  .card b { font-size: 13px; }
+  .card span { font-size: 12px; color: var(--muted); line-height: 1.35; }
   .bottom { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; }
   @media (max-width: 1100px) { .bottom { grid-template-columns: 1fr; } }
 </style>
@@ -81,21 +96,13 @@
     <div class="row">
       <button id="play">▶ Play</button>
       <button id="reset" class="secondary">Reset curve</button>
+      <button id="openGallery" class="secondary" title="Choose a starting curve">Curves…</button>
     </div>
     <div id="status">Press Play (or Space) to start the audio.</div>
 
     <h2>Source</h2>
     <label>Curve
-      <select id="source">
-        <option value="ou">Ornstein-Uhlenbeck</option>
-        <option value="brownian">Brownian motion</option>
-        <option value="gbm">Synthetic stock (GBM)</option>
-        <option value="lorenz">Lorenz attractor</option>
-        <option value="lissajous">Lissajous</option>
-        <option value="csv">Stock from CSV…</option>
-        <option value="gbmpair">Two synthetic stocks (X/Y)</option>
-        <option value="pair">Two stocks from CSV (X/Y)…</option>
-      </select>
+      <select id="source"></select>
     </label>
     <label id="csvRow" class="hidden">CSV file <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
     <label id="pairXRow" class="hidden">Stock X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
@@ -110,7 +117,7 @@
       </select>
     </label>
     <label>Curve speed <input type="range" id="speed" min="1" max="20" value="3"><span class="v" id="speedV"></span></label>
-    <label>Volatility <input type="range" id="vol" min="0.1" max="3" step="0.1" value="1"><span class="v" id="volV"></span></label>
+    <label title="Noise for random processes, integration speed for attractors and oscillators">Volatility / speed <input type="range" id="vol" min="0.1" max="3" step="0.1" value="1"><span class="v" id="volV"></span></label>
     <label>Deriv. smoothing <input type="range" id="smooth" min="0" max="0.97" step="0.01" value="0.8"><span class="v" id="smoothV"></span></label>
     <label>Norm. window <input type="range" id="window" min="30" max="1000" step="10" value="240"><span class="v" id="windowV"></span></label>
 
@@ -197,6 +204,21 @@
     </div>
   </section>
 </main>
+
+<!-- ===================== Curve gallery (start screen) ===================== -->
+<div id="gallery" class="overlay" role="dialog" aria-modal="true" aria-labelledby="galTitle">
+  <div class="overlay-box panel">
+    <div class="ov-head">
+      <div>
+        <h1 id="galTitle">Choose a starting curve</h1>
+        <p>The app plays the curve and computes its derivative and second derivative live, one panel each.
+          You can change curve at any time with the <b>Curves…</b> button.</p>
+      </div>
+      <button id="galClose" class="secondary" aria-label="Close">✕</button>
+    </div>
+    <div id="galGrid"></div>
+  </div>
+</div>
 
 <template id="layerTpl">
   <div class="layer-head">
@@ -292,39 +314,139 @@ function scaleNotes(mode, transpose, [lo, hi]) {
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
-const SOURCES = {
-  brownian: () => { let a = 0, b = 0;
-    return { step(dt, vol) { const s = vol * Math.sqrt(dt); a += s * gauss(); b += s * gauss(); return { a, b }; } }; },
-  ou: () => { let a = 0, b = 0; const theta = 0.6;
-    return { step(dt, vol) { const s = vol * Math.sqrt(dt);
-      a += -theta * a * dt + s * gauss(); b += -theta * b * dt + s * gauss(); return { a, b }; } }; },
-  gbm: () => { let S = 100, V = 1;
-    return { step(dt, vol) { const sigma = 0.25 * vol, mu = 0.05;
-      S *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * gauss());
-      V = Math.max(0.05, V + 0.8 * (1 - V) * dt + 0.6 * Math.sqrt(dt) * gauss());
-      return { a: S, b: V }; } }; },
-  lorenz: () => { let x = 1, y = 1, z = 20;
-    return { step(dt, vol) { const h = 0.01 * vol;
-      for (let i = 0; i < 4; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - (8 / 3) * z;
-        x += dx * h; y += dy * h; z += dz * h; }
-      return { a: x, b: z }; } }; },
-  lissajous: () => { let t = 0;
-    return { step(dt, vol) { t += dt * vol;
-      return { a: Math.sin(2 * Math.PI * 0.21 * t), b: Math.sin(2 * Math.PI * 0.34 * t + 0.7) }; } }; },
-  csv: () => { let i = 0;
-    return { step() { const d = csvData; if (!d.length) return { a: 0, b: 0 };
-      const r = d[i % d.length]; i++; return { a: r.close, b: r.volume }; } }; },
-  // two correlated geometric Brownian motions: A on X, B on Y
-  gbmpair: () => { let A = 100, B = 100;
-    return { step(dt, vol) { const rho = +el.corr.value, sigma = 0.25 * vol, mu = 0.05;
-      const z1 = gauss(), z2 = rho * z1 + Math.sqrt(1 - rho * rho) * gauss();
-      A *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z1);
-      B *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z2);
-      return { a: A, b: B }; } }; },
-  pair: () => { let i = 0;
-    return { step() { const d = pairData; if (!d.length) return { a: 0, b: 0 };
-      const r = d[i % d.length]; i++; return { a: r.a, b: r.b }; } }; },
-};
+// Fixed-step 4th-order Runge-Kutta for the ODE curves.
+function rk4(f, s, h) {
+  const k1 = f(s);
+  const k2 = f(s.map((v, i) => v + h / 2 * k1[i]));
+  const k3 = f(s.map((v, i) => v + h / 2 * k2[i]));
+  const k4 = f(s.map((v, i) => v + h * k3[i]));
+  return s.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+// An ODE curve: f = derivative, h*sub = time advanced per step (scaled by the
+// "volatility" slider, which acts as integration speed), out = the two
+// components sent to X and Y.
+const ode = (f, init, h, sub, out) => () => { let s = init.slice();
+  return { step(dt, vol) { for (let i = 0; i < sub; i++) s = rk4(f, s, h * vol); return out(s); } }; };
+// An iterated map: one iteration per step.
+const map2 = (f, init) => () => { let s = init.slice();
+  return { step() { s = f(s); return { a: s[0], b: s[1] }; } }; };
+const cauchy = () => Math.max(-25, Math.min(25, Math.tan(Math.PI * (Math.random() - 0.5))));
+
+// mapping = default axes when the curve is selected; axes = names of components A and B
+const CURVES = [
+  // ---- random processes
+  { id: "ou", group: "Random processes", name: "Ornstein-Uhlenbeck", mapping: "deriv", axes: ["A", "B"],
+    desc: "Brownian motion pulled back to the centre. Never leaves the register.",
+    make: () => { let a = 0, b = 0; const theta = 0.6;
+      return { step(dt, vol) { const s = vol * Math.sqrt(dt);
+        a += -theta * a * dt + s * gauss(); b += -theta * b * dt + s * gauss(); return { a, b }; } }; } },
+  { id: "brownian", group: "Random processes", name: "Brownian motion", mapping: "deriv", axes: ["A", "B"],
+    desc: "Pure random walk: free drifting, trends that come and go.",
+    make: () => { let a = 0, b = 0;
+      return { step(dt, vol) { const s = vol * Math.sqrt(dt); a += s * gauss(); b += s * gauss(); return { a, b }; } }; } },
+  { id: "levy", group: "Random processes", name: "Lévy flight", mapping: "deriv", axes: ["A", "B"],
+    desc: "Random walk with rare huge jumps: long calm, then sudden leaps.",
+    make: () => { let a = 0, b = 0;
+      return { step(dt, vol) { const s = 0.04 * vol;
+        a += -0.3 * a * dt + s * cauchy(); b += -0.3 * b * dt + s * cauchy(); return { a, b }; } }; } },
+  { id: "gbm", group: "Random processes", name: "Synthetic stock (GBM)", mapping: "deriv", axes: ["price", "volume"],
+    desc: "Geometric Brownian motion, the textbook stock price model.",
+    make: () => { let S = 100, V = 1;
+      return { step(dt, vol) { const sigma = 0.25 * vol, mu = 0.05;
+        S *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * gauss());
+        V = Math.max(0.05, V + 0.8 * (1 - V) * dt + 0.6 * Math.sqrt(dt) * gauss());
+        return { a: S, b: V }; } }; } },
+  { id: "gbmpair", group: "Random processes", name: "Two synthetic stocks", mapping: "2d", axes: ["stock A", "stock B"],
+    desc: "Two correlated stocks, one per axis. Correlation is adjustable.",
+    make: () => { let A = 100, B = 100;
+      return { step(dt, vol) { const rho = +el.corr.value, sigma = 0.25 * vol, mu = 0.05;
+        const z1 = gauss(), z2 = rho * z1 + Math.sqrt(1 - rho * rho) * gauss();
+        A *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z1);
+        B *= Math.exp((mu - sigma * sigma / 2) * dt + sigma * Math.sqrt(dt) * z2);
+        return { a: A, b: B }; } }; } },
+
+  // ---- chaotic attractors (continuous)
+  { id: "lorenz", group: "Chaotic attractors", name: "Lorenz", mapping: "2d", axes: ["x", "z"],
+    desc: "The butterfly: two lobes, unpredictable switching between them.",
+    make: ode(([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - (8 / 3) * z], [1, 1, 20], 0.01, 4,
+      s => ({ a: s[0], b: s[2] })) },
+  { id: "rossler", group: "Chaotic attractors", name: "Rössler", mapping: "2d", axes: ["x", "y"],
+    desc: "A spiral that slowly grows, then folds back. Almost periodic.",
+    make: ode(([x, y, z]) => [-y - z, x + 0.2 * y, 0.2 + z * (x - 5.7)], [1, 1, 0], 0.05, 4,
+      s => ({ a: s[0], b: s[1] })) },
+  { id: "aizawa", group: "Chaotic attractors", name: "Aizawa", mapping: "2d", axes: ["x", "z"],
+    desc: "A sphere with a tube through it: orbits, then shoots up the axis.",
+    make: ode(([x, y, z]) => [(z - 0.7) * x - 3.5 * y, 3.5 * x + (z - 0.7) * y,
+      0.6 + 0.95 * z - z * z * z / 3 - (x * x + y * y) * (1 + 0.25 * z) + 0.1 * z * x * x * x],
+      [0.1, 0, 0], 0.02, 4, s => ({ a: s[0], b: s[2] })) },
+  { id: "thomas", group: "Chaotic attractors", name: "Thomas", mapping: "2d", axes: ["x", "y"],
+    desc: "Cyclically symmetric, slow labyrinth-like wandering.",
+    make: ode(([x, y, z]) => { const b = 0.208186; return [Math.sin(y) - b * x, Math.sin(z) - b * y, Math.sin(x) - b * z]; },
+      [1.1, 1.1, -0.01], 0.1, 3, s => ({ a: s[0], b: s[1] })) },
+  { id: "halvorsen", group: "Chaotic attractors", name: "Halvorsen", mapping: "2d", axes: ["x", "y"],
+    desc: "Three-fold propeller with sharp turns.",
+    make: ode(([x, y, z]) => { const a = 1.89;
+      return [-a * x - 4 * y - 4 * z - y * y, -a * y - 4 * z - 4 * x - z * z, -a * z - 4 * x - 4 * y - x * x]; },
+      [-1.48, -1.51, 2.04], 0.02, 4, s => ({ a: s[0], b: s[1] })) },
+  { id: "chua", group: "Chaotic attractors", name: "Chua's circuit", mapping: "2d", axes: ["x", "z"],
+    desc: "The double scroll of a real electronic circuit.",
+    make: ode(([x, y, z]) => { const m0 = -1.143, m1 = -0.714;
+      const g = m1 * x + 0.5 * (m0 - m1) * (Math.abs(x + 1) - Math.abs(x - 1));
+      return [15.6 * (y - x - g), x - y + z, -28 * y]; }, [0.7, 0, 0], 0.015, 4, s => ({ a: s[0], b: s[2] })) },
+
+  // ---- mechanical oscillators
+  { id: "pendulum", group: "Oscillators", name: "Double pendulum", mapping: "2d", axes: ["tip x", "tip y"],
+    desc: "Position of the tip of a double pendulum: swings, flips, chaos.",
+    make: ode(([t1, t2, w1, w2]) => { const g = 9.81, d = t1 - t2, den = 3 - Math.cos(2 * d);
+      return [w1, w2,
+        (-3 * g * Math.sin(t1) - g * Math.sin(t1 - 2 * t2) - 2 * Math.sin(d) * (w2 * w2 + w1 * w1 * Math.cos(d))) / den,
+        (2 * Math.sin(d) * (2 * w1 * w1 + 2 * g * Math.cos(t1) + w2 * w2 * Math.cos(d))) / den]; },
+      [2.0, 2.5, 0, 0], 0.005, 12, s => ({ a: Math.sin(s[0]) + Math.sin(s[1]), b: -Math.cos(s[0]) - Math.cos(s[1]) })) },
+  { id: "duffing", group: "Oscillators", name: "Forced Duffing", mapping: "2d", axes: ["position", "velocity"],
+    desc: "A pushed spring with two wells: jumps chaotically between them.",
+    make: ode(([x, v, t]) => [v, -0.3 * v + x - x * x * x + 0.5 * Math.cos(1.2 * t), 1], [0.1, 0, 0], 0.05, 5,
+      s => ({ a: s[0], b: s[1] })) },
+  { id: "vanderpol", group: "Oscillators", name: "Van der Pol", mapping: "2d", axes: ["position", "velocity"],
+    desc: "A self-sustained oscillator: regular, but with sharp relaxations.",
+    make: ode(([x, v]) => [v, 2 * (1 - x * x) * v - x], [0.5, 0], 0.05, 6, s => ({ a: s[0], b: s[1] })) },
+  { id: "lissajous", group: "Oscillators", name: "Lissajous", mapping: "2d", axes: ["sine A", "sine B"],
+    desc: "Two sines with unrelated frequencies: smooth, never quite repeating.",
+    make: () => { let t = 0;
+      return { step(dt, vol) { t += dt * vol;
+        return { a: Math.sin(2 * Math.PI * 0.21 * t), b: Math.sin(2 * Math.PI * 0.34 * t + 0.7) }; } }; } },
+
+  // ---- discrete maps and fractal functions
+  { id: "henon", group: "Maps & fractals", name: "Hénon map", mapping: "2d", axes: ["x", "y"],
+    desc: "A discrete map: every step is a jump. Very jagged melodies.",
+    make: map2(([x, y]) => [1 - 1.4 * x * x + y, 0.3 * x], [0.1, 0.1]) },
+  { id: "logistic", group: "Maps & fractals", name: "Logistic map", mapping: "2d", axes: ["xₙ", "xₙ₋₁"],
+    desc: "Population model at the edge of chaos (r = 3.9).",
+    make: map2(([x, prev]) => [3.9 * x * (1 - x), x], [0.4, 0.3]) },
+  { id: "clifford", group: "Maps & fractals", name: "Clifford attractor", mapping: "2d", axes: ["x", "y"],
+    desc: "A discrete attractor with lace-like structure.",
+    make: map2(([x, y]) => [Math.sin(-1.4 * y) + Math.cos(-1.4 * x), Math.sin(1.6 * x) + 0.7 * Math.cos(1.6 * y)], [0.1, 0.1]) },
+  { id: "weierstrass", group: "Maps & fractals", name: "Weierstrass function", mapping: "2d", axes: ["W cos", "W sin"],
+    desc: "A sum of ever faster waves: continuous but rough at every scale.",
+    make: () => { let t = 0;
+      return { step(dt, vol) { t += dt * vol; let a = 0, b = 0;
+        for (let n = 0; n < 7; n++) { const amp = Math.pow(0.6, n), f = Math.pow(2, n) * 0.5;
+          a += amp * Math.cos(f * t); b += amp * Math.sin(f * t * 1.13 + n); }
+        return { a, b }; } }; } },
+
+  // ---- your data
+  { id: "csv", group: "Your data", name: "Stock from CSV…", mapping: "deriv", axes: ["close", "volume"], data: true,
+    desc: "Load a price history (Yahoo Finance or Stooq export, Close column).",
+    make: () => { let i = 0;
+      return { step() { const d = csvData; if (!d.length) return { a: 0, b: 0 };
+        const r = d[i % d.length]; i++; return { a: r.close, b: r.volume }; } }; } },
+  { id: "pair", group: "Your data", name: "Two stocks from CSV…", mapping: "2d", axes: ["Stock X", "Stock Y"], data: true,
+    desc: "One CSV per axis, aligned by date.",
+    make: () => { let i = 0;
+      return { step() { const d = pairData; if (!d.length) return { a: 0, b: 0 };
+        const r = d[i % d.length]; i++; return { a: r.a, b: r.b }; } }; } },
+];
+const curveById = id => CURVES.find(c => c.id === id);
+const SOURCES = Object.fromEntries(CURVES.map(c => [c.id, c.make]));
 
 let csvData = [], csvXData = [], csvYData = [], pairData = [];
 const pairNames = { x: "Stock X", y: "Stock Y" };
@@ -675,8 +797,9 @@ function drawGrid(L) {
 // names of what drives X and Y, for legends
 function baseAxisNames() {
   const src = state.sourceName, m = el.mapping.value;
-  const nA = src === "pair" ? pairNames.x : (src === "gbmpair" ? "stock A" : "series A");
-  const nB = src === "pair" ? pairNames.y : (src === "gbmpair" ? "stock B" : "series B");
+  const [cA, cB] = curveById(src).axes;
+  const nA = src === "pair" ? pairNames.x : cA;
+  const nB = src === "pair" ? pairNames.y : cB;
   return { deriv: ["value", "derivative"], deriv2: ["derivative", "2nd derivative"],
     "2d": [nA, nB], d2d: [`deriv. ${nA}`, `deriv. ${nB}`] }[m];
 }
@@ -720,7 +843,8 @@ function frame() {
 const el = {};
 for (const id of ["play","reset","status","source","csvRow","csvFile","mapping","speed","vol","smooth","window","mode",
   "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
-  "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr"]) el[id] = document.getElementById(id);
+  "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr",
+  "gallery","galGrid","galClose","openGallery"]) el[id] = document.getElementById(id);
 const setStatus = t => { el.status.textContent = t; };
 
 // build the three layer panels from the template
@@ -770,13 +894,85 @@ el.source.addEventListener("change", () => {
   el.corrRow.classList.toggle("hidden", src !== "gbmpair");
   if (src === "csv" && !csvData.length) setStatus("Load a CSV with a Close column (e.g. a Yahoo Finance or Stooq export).");
   if (src === "pair" && !pairData.length) setStatus("Load two CSVs: one for the X axis and one for the Y axis (aligned by date).");
-  // with two series, put one on each axis by default
-  if ((src === "pair" || src === "gbmpair") && (el.mapping.value === "deriv" || el.mapping.value === "deriv2")) {
-    el.mapping.value = "2d"; state.mapping = "2d";
-  }
+  // each curve has its natural default axes (e.g. Lorenz x/z, 1-D processes value/derivative)
+  el.mapping.value = curveById(src).mapping; state.mapping = el.mapping.value;
   syncLabels();
   resetSource();
 });
+
+// ---- curve gallery / start screen
+el.source.innerHTML = "";
+for (const g of [...new Set(CURVES.map(c => c.group))]) {
+  const og = document.createElement("optgroup"); og.label = g;
+  for (const c of CURVES.filter(c => c.group === g)) og.appendChild(new Option(c.name, c.id));
+  el.source.appendChild(og);
+}
+el.source.value = state.sourceName;
+
+let galleryBuilt = false;
+function buildGallery() {
+  el.galGrid.innerHTML = "";
+  for (const g of [...new Set(CURVES.map(c => c.group))]) {
+    const h = document.createElement("h2"); h.className = "gal-group"; h.textContent = g;
+    const wrap = document.createElement("div"); wrap.className = "gal-cards";
+    for (const c of CURVES.filter(c => c.group === g)) {
+      const card = document.createElement("button");
+      card.className = "card"; card.dataset.id = c.id;
+      card.innerHTML = `<canvas></canvas><b></b><span></span>`;
+      card.querySelector("b").textContent = c.name;
+      card.querySelector("span").textContent = c.desc;
+      card.addEventListener("click", () => chooseCurve(c.id));
+      wrap.appendChild(card);
+    }
+    el.galGrid.append(h, wrap);
+  }
+  galleryBuilt = true;
+}
+// thumbnail = the path traced by the curve's two components (what the main panel will draw)
+function drawThumb(canvas, c) {
+  const [ctx, w, h] = fitCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+  if (c.data) {
+    ctx.fillStyle = C["--muted"]; ctx.font = "600 15px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("CSV", w / 2, h / 2 + 5); ctx.textAlign = "start"; return;
+  }
+  const src = c.make(), pts = [];
+  for (let i = 0; i < 1400; i++) { const { a, b } = src.step(0.05, 1); if (i >= 150) pts.push([a, b]); }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [a, b] of pts) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+  const pad = 8, sx = (w - 2 * pad) / ((x1 - x0) || 1), sy = (h - 2 * pad) / ((y1 - y0) || 1);
+  ctx.strokeStyle = C["--main"]; ctx.lineWidth = 1; ctx.globalAlpha = 0.85;
+  const discrete = c.group === "Maps & fractals" && c.id !== "weierstrass";
+  if (discrete) { // maps: draw points, lines would be a scribble
+    ctx.fillStyle = C["--main"];
+    for (const [a, b] of pts) ctx.fillRect(pad + (a - x0) * sx, h - pad - (b - y0) * sy, 1.5, 1.5);
+  } else {
+    ctx.beginPath();
+    pts.forEach(([a, b], i) => { const px = pad + (a - x0) * sx, py = h - pad - (b - y0) * sy; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function openGallery() {
+  if (!galleryBuilt) buildGallery();
+  el.gallery.classList.remove("hidden");
+  readColors();
+  for (const card of el.galGrid.querySelectorAll(".card")) {
+    card.classList.toggle("current", card.dataset.id === state.sourceName);
+    drawThumb(card.querySelector("canvas"), curveById(card.dataset.id));
+  }
+  el.gallery.querySelector(".overlay-box").scrollTop = 0;
+  (el.galGrid.querySelector(".card.current") || el.galGrid.querySelector(".card")).focus({ preventScroll: true });
+}
+function closeGallery() { el.gallery.classList.add("hidden"); }
+function chooseCurve(id) {
+  setSelect(el.source, id);
+  closeGallery();
+  if (!curveById(id).data) setStatus(`${curveById(id).name}: derivatives computed live. Press Play.`);
+}
+el.openGallery.addEventListener("click", openGallery);
+el.galClose.addEventListener("click", closeGallery);
+el.gallery.addEventListener("click", e => { if (e.target === el.gallery) closeGallery(); });
 el.csvFile.addEventListener("change", async () => {
   const f = el.csvFile.files[0]; if (!f) return;
   csvData = parseCSV(await f.text());
@@ -829,6 +1025,7 @@ let lastPattern = "1";
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && e.target.type === "file") return;
   if (e.metaKey || e.ctrlKey) return;
+  if (!el.gallery.classList.contains("hidden")) { if (e.code === "Escape") closeGallery(); return; }
   const code = e.code, k = e.key;
   const modes = { KeyA: "chromatic", KeyS: "octatonic", KeyD: "midEastern", KeyF: "diatonic", KeyG: "pentatonic", KeyH: "quartal" };
   const treats = { KeyQ: "chord", KeyW: "arpeggio", KeyE: "line", KeyR: "improvise" };
@@ -855,6 +1052,7 @@ readColors();
 syncLabels();
 resetSource();
 requestAnimationFrame(frame);
+openGallery(); // start screen: pick the initial curve
 </script>
 </body>
 </html>
