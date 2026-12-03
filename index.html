@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -73,62 +73,62 @@
 <body>
 <header>
   <h1>Brownian Mouse</h1>
-  <span>Music Mouse (L. Spiegel, 1986) guidato da una curva, dalla sua derivata e dalla derivata seconda</span>
+  <span>Music Mouse (L. Spiegel, 1986) driven by a curve, its derivative and its second derivative</span>
 </header>
 <main>
   <!-- ===================== Global controls ===================== -->
   <section class="panel controls">
     <div class="row">
       <button id="play">▶ Play</button>
-      <button id="reset" class="secondary">Reset curva</button>
+      <button id="reset" class="secondary">Reset curve</button>
     </div>
-    <div id="status">Premi Play (o Spazio) per avviare l'audio.</div>
+    <div id="status">Press Play (or Space) to start the audio.</div>
 
-    <h2>Sorgente</h2>
-    <label>Curva
+    <h2>Source</h2>
+    <label>Curve
       <select id="source">
         <option value="ou">Ornstein-Uhlenbeck</option>
-        <option value="brownian">Moto browniano</option>
-        <option value="gbm">Titolo sintetico (GBM)</option>
-        <option value="lorenz">Attrattore di Lorenz</option>
+        <option value="brownian">Brownian motion</option>
+        <option value="gbm">Synthetic stock (GBM)</option>
+        <option value="lorenz">Lorenz attractor</option>
         <option value="lissajous">Lissajous</option>
-        <option value="csv">Titolo da CSV…</option>
-        <option value="gbmpair">Due titoli sintetici (X/Y)</option>
-        <option value="pair">Due titoli da CSV (X/Y)…</option>
+        <option value="csv">Stock from CSV…</option>
+        <option value="gbmpair">Two synthetic stocks (X/Y)</option>
+        <option value="pair">Two stocks from CSV (X/Y)…</option>
       </select>
     </label>
-    <label id="csvRow" class="hidden">File CSV <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
-    <label id="pairXRow" class="hidden">Titolo X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
-    <label id="pairYRow" class="hidden">Titolo Y <input type="file" id="csvY" accept=".csv,text/csv" style="width:140px"></label>
-    <label id="corrRow" class="hidden">Correlazione <input type="range" id="corr" min="-1" max="1" step="0.05" value="0.5"><span class="v" id="corrV"></span></label>
-    <label>Assi
+    <label id="csvRow" class="hidden">CSV file <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="pairXRow" class="hidden">Stock X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="pairYRow" class="hidden">Stock Y <input type="file" id="csvY" accept=".csv,text/csv" style="width:140px"></label>
+    <label id="corrRow" class="hidden">Correlation <input type="range" id="corr" min="-1" max="1" step="0.05" value="0.5"><span class="v" id="corrV"></span></label>
+    <label>Axes
       <select id="mapping">
-        <option value="deriv">X = valore, Y = derivata</option>
-        <option value="deriv2">X = derivata, Y = derivata 2ª</option>
-        <option value="2d">X = comp. A, Y = comp. B</option>
+        <option value="deriv">X = value, Y = derivative</option>
+        <option value="deriv2">X = derivative, Y = 2nd derivative</option>
+        <option value="2d">X = series A, Y = series B</option>
         <option value="d2d">X = deriv. A, Y = deriv. B</option>
       </select>
     </label>
-    <label>Velocità curva <input type="range" id="speed" min="1" max="20" value="3"><span class="v" id="speedV"></span></label>
-    <label>Volatilità <input type="range" id="vol" min="0.1" max="3" step="0.1" value="1"><span class="v" id="volV"></span></label>
-    <label>Lisciatura deriv. <input type="range" id="smooth" min="0" max="0.97" step="0.01" value="0.8"><span class="v" id="smoothV"></span></label>
-    <label>Finestra norm. <input type="range" id="window" min="30" max="1000" step="10" value="240"><span class="v" id="windowV"></span></label>
+    <label>Curve speed <input type="range" id="speed" min="1" max="20" value="3"><span class="v" id="speedV"></span></label>
+    <label>Volatility <input type="range" id="vol" min="0.1" max="3" step="0.1" value="1"><span class="v" id="volV"></span></label>
+    <label>Deriv. smoothing <input type="range" id="smooth" min="0" max="0.97" step="0.01" value="0.8"><span class="v" id="smoothV"></span></label>
+    <label>Norm. window <input type="range" id="window" min="30" max="1000" step="10" value="240"><span class="v" id="windowV"></span></label>
 
-    <h2>Armonia (comune)</h2>
-    <label>Modo
+    <h2>Harmony (shared)</h2>
+    <label>Mode
       <select id="mode">
-        <option value="chromatic">Cromatico</option>
-        <option value="octatonic">Ottatonico</option>
-        <option value="midEastern">Mediorientale</option>
-        <option value="diatonic" selected>Diatonico</option>
-        <option value="pentatonic">Pentatonico</option>
-        <option value="quartal">Quartale</option>
+        <option value="chromatic">Chromatic</option>
+        <option value="octatonic">Octatonic</option>
+        <option value="midEastern">Middle Eastern</option>
+        <option value="diatonic" selected>Diatonic</option>
+        <option value="pentatonic">Pentatonic</option>
+        <option value="quartal">Quartal</option>
       </select>
     </label>
-    <label>Moto
+    <label>Motion
       <select id="motion">
-        <option value="parallel">Parallelo</option>
-        <option value="contrary">Contrario</option>
+        <option value="parallel">Parallel</option>
+        <option value="contrary">Contrary</option>
       </select>
     </label>
     <label>Pattern
@@ -138,25 +138,25 @@
         <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
       </select>
     </label>
-    <label>Trasposizione <input type="range" id="transpose" min="-12" max="12" value="0"><span class="v" id="transposeV"></span></label>
+    <label>Transpose <input type="range" id="transpose" min="-12" max="12" value="0"><span class="v" id="transposeV"></span></label>
 
-    <h2>Suono (comune)</h2>
+    <h2>Sound (shared)</h2>
     <label>Tempo <input type="range" id="tempo" min="40" max="200" value="90"><span class="v" id="tempoV"></span></label>
-    <label>Articolazione
+    <label>Articulation
       <select id="articulation">
         <option value="legato">Legato</option>
         <option value="staccato">Staccato</option>
       </select>
     </label>
-    <label>Dinamica da velocità <input type="checkbox" id="dynamics" checked style="width:auto"></label>
-    <label>Uscita
+    <label>Dynamics from speed <input type="checkbox" id="dynamics" checked style="width:auto"></label>
+    <label>Output
       <select id="output">
         <option value="audio">Audio (browser)</option>
         <option value="midi">MIDI</option>
       </select>
     </label>
-    <label id="midiRow" class="hidden">Porta MIDI <select id="midiPort"></select></label>
-    <div id="midiNote" class="hidden" style="font-size:12px;color:var(--muted)">Canali: principale 1-4 · derivata 5-8 · derivata 2ª 11-14</div>
+    <label id="midiRow" class="hidden">MIDI port <select id="midiPort"></select></label>
+    <div id="midiNote" class="hidden" style="font-size:12px;color:var(--muted)">Channels: main 1-4 · derivative 5-8 · 2nd derivative 11-14</div>
   </section>
 
   <!-- ===================== Visuals ===================== -->
@@ -178,21 +178,21 @@
 
     <div class="bottom">
       <div class="panel">
-        <h2 style="margin:0 0 6px">Voci e coordinate</h2>
+        <h2 style="margin:0 0 6px">Voices and coordinates</h2>
         <div class="tablewrap"><table id="table"></table></div>
       </div>
       <div class="panel keys">
-        <h2 style="margin:0 0 6px">Tastiera</h2>
-        <kbd>Spazio</kbd> play/stop · <kbd>0</kbd> reset curva<br>
-        <kbd>1</kbd>–<kbd>4</kbd> voci principale<br>
-        <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>4</kbd> voci derivata<br>
-        <kbd>⌥</kbd>+<kbd>1</kbd>–<kbd>4</kbd> voci derivata 2ª<br>
-        <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> trattamento (stessi modificatori)<br>
-        <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> accendi/spegni i tre pannelli<br>
-        <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> modo ·
-        <kbd>M</kbd> moto · <kbd>L</kbd> legato/staccato<br>
-        <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> cambia pattern<br>
-        <kbd>,</kbd><kbd>.</kbd> trasponi · <kbd>↑</kbd><kbd>↓</kbd> tempo
+        <h2 style="margin:0 0 6px">Keyboard</h2>
+        <kbd>Space</kbd> play/stop · <kbd>0</kbd> reset curve<br>
+        <kbd>1</kbd>–<kbd>4</kbd> main voices<br>
+        <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>4</kbd> derivative voices<br>
+        <kbd>⌥</kbd>+<kbd>1</kbd>–<kbd>4</kbd> 2nd derivative voices<br>
+        <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> treatment (same modifiers)<br>
+        <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> toggle the three panels<br>
+        <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> mode ·
+        <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato<br>
+        <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> change pattern<br>
+        <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo
       </div>
     </div>
   </section>
@@ -201,41 +201,41 @@
 <template id="layerTpl">
   <div class="layer-head">
     <div class="layer-title"><span class="dot"></span><span class="lname"></span><small class="lsub"></small></div>
-    <label class="switch"><input type="checkbox" class="enabled" checked> attivo</label>
+    <label class="switch"><input type="checkbox" class="enabled" checked> active</label>
   </div>
   <div class="layer-ctrl">
-    <span class="k">Voci</span>
+    <span class="k">Voices</span>
     <span class="vbtns">
-      <button class="vbtn on" data-v="0" title="Voce 1 · melodia (Y)">1</button>
-      <button class="vbtn on" data-v="1" title="Voce 2 · basso (X)">2</button>
-      <button class="vbtn on" data-v="2" title="Voce 3 (X)">3</button>
-      <button class="vbtn on" data-v="3" title="Voce 4 (X)">4</button>
+      <button class="vbtn on" data-v="0" title="Voice 1 · melody (Y)">1</button>
+      <button class="vbtn on" data-v="1" title="Voice 2 · bass (X)">2</button>
+      <button class="vbtn on" data-v="2" title="Voice 3 (X)">3</button>
+      <button class="vbtn on" data-v="3" title="Voice 4 (X)">4</button>
     </span>
-    <span class="k">Trattamento</span>
+    <span class="k">Treatment</span>
     <select class="treatment">
-      <option value="chord">Accordo</option>
+      <option value="chord">Chord</option>
       <option value="arpeggio">Arpeggio</option>
-      <option value="line">Linea</option>
-      <option value="improvise">Improvvisa</option>
+      <option value="line">Line</option>
+      <option value="improvise">Improvise</option>
     </select>
-    <span class="k">Timbro</span>
+    <span class="k">Timbre</span>
     <select class="timbre">
-      <option value="piano">Pianoforte</option>
+      <option value="piano">Piano</option>
       <option value="synth">Synth FM</option>
-      <option value="pluck">Pizzicato</option>
-      <option value="bell">Campana</option>
+      <option value="pluck">Pluck</option>
+      <option value="bell">Bell</option>
     </select>
-    <span class="k">Ottava</span>
+    <span class="k">Octave</span>
     <select class="octave">
       <option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option>
     </select>
-    <span class="k">Spostamento</span>
-    <select class="detune" title="Semitoni aggiunti fuori scala: per la dissonanza">
-      <option value="0">0 (in scala)</option>
-      <option value="1">+1 semitono</option>
-      <option value="-1">−1 semitono</option>
-      <option value="6">+6 tritono</option>
-      <option value="11">+11 settima magg.</option>
+    <span class="k">Detune</span>
+    <select class="detune" title="Semitones added outside the scale: for dissonance">
+      <option value="0">0 (in scale)</option>
+      <option value="1">+1 semitone</option>
+      <option value="-1">−1 semitone</option>
+      <option value="6">+6 tritone</option>
+      <option value="11">+11 major 7th</option>
     </select>
     <span class="k">Volume</span>
     <input type="range" class="gain" min="0" max="1" step="0.05" value="0.8">
@@ -269,7 +269,7 @@ const PATTERNS = {
 // Axis ranges (MIDI). Y drives the melody voice (1); X drives voices 2-4.
 const Y_RANGE = [55, 93];
 const X_RANGE = [36, 72];
-const VOICE_LABELS = ["1 · melodia", "2 · basso", "3 · interna", "4 · interna"];
+const VOICE_LABELS = ["1 · melody", "2 · bass", "3 · inner", "4 · inner"];
 const VOICE_AXIS = ["Y", "X", "X", "X"];
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const noteName = m => m == null ? "–" : NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
@@ -327,7 +327,7 @@ const SOURCES = {
 };
 
 let csvData = [], csvXData = [], csvYData = [], pairData = [];
-const pairNames = { x: "Titolo X", y: "Titolo Y" };
+const pairNames = { x: "Stock X", y: "Stock Y" };
 // Align two series by date when both have one, otherwise by row index.
 function buildPair() {
   if (!csvXData.length || !csvYData.length) { pairData = []; return; }
@@ -451,9 +451,9 @@ function makeLayer(id, level, name, sub, colorVar, midiBase, d) {
 }
 // order = left-to-right panel order
 const layers = [
-  makeLayer("d2", 2, "Derivata 2ª", "accelerazione", "--d2", 10, { treatment: "improvise", timbre: "bell", gain: 0.55, octave: 1 }),
-  makeLayer("d1", 1, "Derivata", "velocità", "--d1", 4, { treatment: "arpeggio", timbre: "pluck", gain: 0.7 }),
-  makeLayer("main", 0, "Principale", "la curva", "--main", 0, { treatment: "chord", timbre: "piano", gain: 0.8 }),
+  makeLayer("d2", 2, "2nd derivative", "acceleration", "--d2", 10, { treatment: "improvise", timbre: "bell", gain: 0.55, octave: 1 }),
+  makeLayer("d1", 1, "Derivative", "velocity", "--d1", 4, { treatment: "arpeggio", timbre: "pluck", gain: 0.7 }),
+  makeLayer("main", 0, "Main", "the curve", "--main", 0, { treatment: "chord", timbre: "piano", gain: 0.8 }),
 ];
 const layerById = id => layers.find(L => L.id === id);
 const layerIntensity = L => {
@@ -491,7 +491,7 @@ function ensureInstruments() {
             A5: "A5.mp3", C6: "C6.mp3", "D#6": "Ds6.mp3", "F#6": "Fs6.mp3", A6: "A6.mp3", C7: "C7.mp3" },
     baseUrl: "https://tonejs.github.io/audio/salamander/",
     release: 1,
-    onload: () => setStatus("Pianoforte caricato."),
+    onload: () => setStatus("Piano loaded."),
   }).connect(rev);
   piano.volume.value = -6;
   const synth = new Tone.PolySynth(Tone.FMSynth, {
@@ -514,14 +514,14 @@ function ensureInstruments() {
   inst = { piano, synth, pluck, bell };
 }
 async function setupMIDI() {
-  if (!navigator.requestMIDIAccess) { setStatus("Web MIDI non supportato da questo browser (usa Chrome)."); return; }
+  if (!navigator.requestMIDIAccess) { setStatus("Web MIDI is not supported by this browser (use Chrome)."); return; }
   try {
     midiAccess = await navigator.requestMIDIAccess();
     el.midiPort.innerHTML = "";
     for (const out of midiAccess.outputs.values()) el.midiPort.add(new Option(out.name, out.id));
-    if (!el.midiPort.options.length) { setStatus("Nessuna porta MIDI trovata (su macOS: abilita il driver IAC)."); return; }
+    if (!el.midiPort.options.length) { setStatus("No MIDI port found (on macOS: enable the IAC driver)."); return; }
     midiOut = midiAccess.outputs.get(el.midiPort.value);
-  } catch (e) { setStatus("Accesso MIDI negato."); }
+  } catch (e) { setStatus("MIDI access denied."); }
 }
 
 function playNote(L, voice, midi, dur, vel, time) {
@@ -607,7 +607,7 @@ function drawCurve() {
   ctx.clearRect(0, 0, w, h);
   const H = state.history;
   const bands = [layerById("main"), layerById("d1"), layerById("d2")];
-  const bh = h / bands.length, pad = 5, left = 86;
+  const bh = h / bands.length, pad = 5, left = 118;
   ctx.font = "11px system-ui";
   bands.forEach((L, b) => {
     const top = b * bh;
@@ -675,14 +675,14 @@ function drawGrid(L) {
 // names of what drives X and Y, for legends
 function baseAxisNames() {
   const src = state.sourceName, m = el.mapping.value;
-  const nA = src === "pair" ? pairNames.x : (src === "gbmpair" ? "titolo A" : "comp. A");
-  const nB = src === "pair" ? pairNames.y : (src === "gbmpair" ? "titolo B" : "comp. B");
-  return { deriv: ["valore", "derivata"], deriv2: ["derivata", "derivata 2ª"],
+  const nA = src === "pair" ? pairNames.x : (src === "gbmpair" ? "stock A" : "series A");
+  const nB = src === "pair" ? pairNames.y : (src === "gbmpair" ? "stock B" : "series B");
+  return { deriv: ["value", "derivative"], deriv2: ["derivative", "2nd derivative"],
     "2d": [nA, nB], d2d: [`deriv. ${nA}`, `deriv. ${nB}`] }[m];
 }
 function axisNames(L) {
   const [a, b] = baseAxisNames();
-  const pre = ["", "velocità di ", "accelerazione di "][L.level];
+  const pre = ["", "velocity of ", "acceleration of "][L.level];
   return [pre + a, pre + b];
 }
 
@@ -696,11 +696,11 @@ function drawTable() {
     return `<td class="n"${style}>${noteName(L.voices[i])}</td>`;
   };
   const [ax, ay] = baseAxisNames();
-  let html = `<tr><th>Voce</th><th>Asse</th>${order.map(L => `<th style="color:${C[L.colorVar]}">${L.name}</th>`).join("")}</tr>`;
+  let html = `<tr><th>Voice</th><th>Axis</th>${order.map(L => `<th style="color:${C[L.colorVar]}">${L.name}</th>`).join("")}</tr>`;
   for (let i = 0; i < 4; i++)
     html += `<tr><td>${VOICE_LABELS[i]}</td><td class="muted">${VOICE_AXIS[i]}</td>${order.map(L => cell(L)(i)).join("")}</tr>`;
-  html += `<tr class="sep"><td>Coordinata X</td><td class="muted">${ax}</td>${order.map(L => `<td>${state.pos[L.level].x.toFixed(2)}</td>`).join("")}</tr>`;
-  html += `<tr><td>Coordinata Y</td><td class="muted">${ay}</td>${order.map(L => `<td>${state.pos[L.level].y.toFixed(2)}</td>`).join("")}</tr>`;
+  html += `<tr class="sep"><td>X coordinate</td><td class="muted">${ax}</td>${order.map(L => `<td>${state.pos[L.level].x.toFixed(2)}</td>`).join("")}</tr>`;
+  html += `<tr><td>Y coordinate</td><td class="muted">${ay}</td>${order.map(L => `<td>${state.pos[L.level].y.toFixed(2)}</td>`).join("")}</tr>`;
   el.table.innerHTML = html;
 }
 
@@ -756,7 +756,7 @@ function syncLabels() {
   for (const id of ["speed","vol","smooth","window","transpose","tempo","corr"])
     document.getElementById(id + "V").textContent = el[id].value;
   const [a, b] = baseAxisNames();
-  el.legAxes.textContent = `X = ${a} · Y = ${b} · ogni fascia è la velocità di quella sopra`;
+  el.legAxes.textContent = `X = ${a} · Y = ${b} · each band is the velocity of the one above`;
   Tone.Transport.bpm.value = +el.tempo.value;
 }
 document.querySelectorAll(".controls input[type=range], .controls select").forEach(n => n.addEventListener("input", syncLabels));
@@ -768,8 +768,8 @@ el.source.addEventListener("change", () => {
   el.pairXRow.classList.toggle("hidden", src !== "pair");
   el.pairYRow.classList.toggle("hidden", src !== "pair");
   el.corrRow.classList.toggle("hidden", src !== "gbmpair");
-  if (src === "csv" && !csvData.length) setStatus("Carica un CSV con colonna Close (es. export Yahoo Finance o Stooq).");
-  if (src === "pair" && !pairData.length) setStatus("Carica due CSV: uno per l'asse X e uno per l'asse Y (allineati per data).");
+  if (src === "csv" && !csvData.length) setStatus("Load a CSV with a Close column (e.g. a Yahoo Finance or Stooq export).");
+  if (src === "pair" && !pairData.length) setStatus("Load two CSVs: one for the X axis and one for the Y axis (aligned by date).");
   // with two series, put one on each axis by default
   if ((src === "pair" || src === "gbmpair") && (el.mapping.value === "deriv" || el.mapping.value === "deriv2")) {
     el.mapping.value = "2d"; state.mapping = "2d";
@@ -780,7 +780,7 @@ el.source.addEventListener("change", () => {
 el.csvFile.addEventListener("change", async () => {
   const f = el.csvFile.files[0]; if (!f) return;
   csvData = parseCSV(await f.text());
-  setStatus(`CSV caricato: ${csvData.length} righe.`);
+  setStatus(`CSV loaded: ${csvData.length} rows.`);
   resetSource();
 });
 async function loadPairFile(input, axis) {
@@ -789,8 +789,8 @@ async function loadPairFile(input, axis) {
   if (axis === "x") csvXData = rows; else csvYData = rows;
   pairNames[axis] = f.name.replace(/\.csv$/i, "");
   buildPair();
-  setStatus(pairData.length ? `Coppia pronta: ${pairNames.x} (X) × ${pairNames.y} (Y), ${pairData.length} giorni in comune.`
-    : `${pairNames[axis]} caricato (${rows.length} righe). Carica anche l'altro titolo.`);
+  setStatus(pairData.length ? `Pair ready: ${pairNames.x} (X) × ${pairNames.y} (Y), ${pairData.length} days in common.`
+    : `${pairNames[axis]} loaded (${rows.length} rows). Now load the other stock.`);
   syncLabels();
   resetSource();
 }
@@ -813,7 +813,7 @@ async function togglePlay() {
   if (!state.playing) {
     if (loopId == null) loopId = Tone.Transport.scheduleRepeat(onTick, "16n");
     Tone.Transport.start(); state.playing = true; el.play.textContent = "■ Stop";
-    if (!inst.piano.loaded) setStatus("Carico il pianoforte… (nel frattempo suona il synth)");
+    if (!inst.piano.loaded) setStatus("Loading the piano… (the synth plays meanwhile)");
   } else {
     Tone.Transport.pause(); state.playing = false; el.play.textContent = "▶ Play";
   }

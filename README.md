@@ -1,5 +1,7 @@
 # Brownian Mouse
 
+**▶ Suonala online: <https://zazzooo.github.io/brownian-mouse/>**
+
 Uno strumento musicale nel browser ispirato a **Music Mouse** (Laurie Spiegel, 1986), in cui il mouse viene sostituito da una curva: moto browniano, Ornstein-Uhlenbeck, attrattore di Lorenz, titoli di borsa…
 
 Tre strumenti suonano insieme sullo stesso tempo:
@@ -14,7 +16,7 @@ Ogni pannello ha le sue voci (1–4), trattamento, timbro, ottava, volume e uno 
 
 ## Come si usa
 
-Apri `index.html` in un browser (Chrome consigliato) e premi **Play** o **Spazio**. Non serve installare niente: Tone.js e i campioni di pianoforte vengono caricati da CDN.
+Apri il [link online](https://zazzooo.github.io/brownian-mouse/), oppure apri `index.html` in locale in un browser (Chrome consigliato), e premi **Play** o **Space**. Non serve installare niente: Tone.js e i campioni di pianoforte vengono caricati da CDN. L'interfaccia è in inglese.
 
 ### Sorgenti
 - Ornstein-Uhlenbeck, moto browniano, titolo sintetico (GBM), Lorenz, Lissajous
