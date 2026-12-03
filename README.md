@@ -1,50 +1,50 @@
 # Brownian Mouse
 
-**▶ Suonala online: <https://zazzooo.github.io/brownian-mouse/>**
+**▶ Play it online: <https://zazzooo.github.io/brownian-mouse/>**
 
-Uno strumento musicale nel browser ispirato a **Music Mouse** (Laurie Spiegel, 1986), in cui il mouse viene sostituito da una curva: moto browniano, Ornstein-Uhlenbeck, attrattore di Lorenz, titoli di borsa…
+A browser instrument inspired by **Music Mouse** (Laurie Spiegel, 1986), where the mouse is replaced by a curve: Brownian motion, Ornstein-Uhlenbeck, the Lorenz attractor, stock prices…
 
-Tre strumenti suonano insieme sullo stesso tempo:
+Three instruments play together at the same tempo:
 
-| Pannello | Cosa suona |
+| Panel | What it plays |
 |---|---|
-| **Principale** | la curva (X/Y) |
-| **Derivata** | la velocità del cursore principale |
-| **Derivata 2ª** | l'accelerazione |
+| **Main** | the curve (X/Y) |
+| **Derivative** | the velocity of the main cursor |
+| **2nd derivative** | the acceleration |
 
-Ogni pannello ha le sue voci (1–4), articolazione (legato/staccato), trattamento, timbro, ottava, volume e uno *spostamento* in semitoni fuori scala per creare dissonanza. Scala, pattern, trasposizione e tempo sono comuni; il menu *Articulation (all)* e il tasto `L` impostano l'articolazione di tutti e tre i pannelli insieme.
+Each panel has its own voices (1–4), articulation (legato/staccato), treatment, timbre, octave, volume and a *detune* in semitones outside the scale to create dissonance. Mode, pattern, transpose and tempo are shared; the *Articulation (all)* menu and the `L` key set the articulation of all three panels at once.
 
-## Come si usa
+## How to use it
 
-Apri il [link online](https://zazzooo.github.io/brownian-mouse/), oppure apri `index.html` in locale in un browser (Chrome consigliato), e premi **Play** o **Space**. Non serve installare niente: Tone.js e i campioni di pianoforte vengono caricati da CDN. L'interfaccia è in inglese.
+Open the [online link](https://zazzooo.github.io/brownian-mouse/), or open `index.html` locally in a browser (Chrome recommended), and press **Play** or **Space**. Nothing to install: Tone.js and the piano samples are loaded from a CDN.
 
-### Curve
-All'apertura una galleria mostra tutte le curve con un'anteprima: scegli quella di partenza e l'app calcola dal vivo derivata e derivata seconda. Il pulsante **Curves…** riapre la galleria in qualsiasi momento.
+### Curves
+On startup a gallery shows every curve with a live preview: pick the starting one and the app computes its derivative and second derivative in real time. The **Curves…** button reopens the gallery at any time.
 
-- **Processi casuali**: Ornstein-Uhlenbeck, moto browniano, volo di Lévy, titolo sintetico (GBM), due titoli sintetici correlati
-- **Attrattori caotici**: Lorenz, Rössler, Aizawa, Thomas, Halvorsen, circuito di Chua
-- **Oscillatori**: doppio pendolo, Duffing forzato, Van der Pol, Lissajous
-- **Mappe e frattali**: mappa di Hénon, mappa logistica, attrattore di Clifford, funzione di Weierstrass
-- **I tuoi dati**: un titolo da CSV (colonna `Close`, es. export di Yahoo Finance o stooq.com) oppure due CSV allineati per data, uno per asse
+- **Random processes**: Ornstein-Uhlenbeck, Brownian motion, Lévy flight, synthetic stock (GBM), two correlated synthetic stocks
+- **Chaotic attractors**: Lorenz, Rössler, Aizawa, Thomas, Halvorsen, Chua's circuit
+- **Oscillators**: double pendulum, forced Duffing, Van der Pol, Lissajous
+- **Maps and fractals**: Hénon map, logistic map, Clifford attractor, Weierstrass function
+- **Your data**: a stock from a CSV (`Close` column, e.g. a Yahoo Finance or stooq.com export) or two CSVs aligned by date, one per axis
 
-La versione precedente, senza galleria, è salvata nel tag `v1.0`.
+The earlier version, without the gallery, is kept under the `v1.0` tag.
 
-### Tastiera
-| Tasti | Azione |
+### Keyboard
+| Keys | Action |
 |---|---|
-| `Spazio` | play / stop |
-| `1`–`4` · `Shift`+`1`–`4` · `⌥`+`1`–`4` | voci di principale · derivata · derivata 2ª |
-| `Q` `W` `E` `R` (+ stessi modificatori) | trattamento: accordo, arpeggio, linea, improvvisa |
-| `Z` `X` `C` | accende / spegne i tre pannelli |
-| `A` `S` `D` `F` `G` `H` | modo: cromatico, ottatonico, mediorientale, diatonico, pentatonico, quartale |
-| `P` · `[` `]` | pattern on/off · cambia pattern |
-| `,` `.` · `↑` `↓` | trasposizione · tempo |
-| `M` · `L` · `0` | moto parallelo/contrario · legato/staccato su tutti i pannelli · reset curva |
+| `Space` | play / stop |
+| `1`–`4` · `Shift`+`1`–`4` · `⌥`+`1`–`4` | voices of main · derivative · 2nd derivative |
+| `Q` `W` `E` `R` (+ same modifiers) | treatment: chord, arpeggio, line, improvise |
+| `Z` `X` `C` | toggle the three panels on / off |
+| `A` `S` `D` `F` `G` `H` | mode: chromatic, octatonic, middle eastern, diatonic, pentatonic, quartal |
+| `P` · `[` `]` | pattern on/off · change pattern |
+| `,` `.` · `↑` `↓` | transpose · tempo |
+| `M` · `L` · `0` | parallel/contrary motion · legato/staccato on all panels · reset curve |
 
 ### MIDI
-Con uscita MIDI (Web MIDI, Chrome): principale sui canali 1-4, derivata 5-8, derivata 2ª 11-14. Su macOS si può usare il driver IAC per mandare le note a una DAW.
+With MIDI output (Web MIDI, Chrome): main on channels 1–4, derivative 5–8, 2nd derivative 11–14. On macOS you can use the IAC driver to send the notes to a DAW.
 
-## Crediti
-- Concetto originale: *Music Mouse – An Intelligent Instrument*, Laurie Spiegel (1986).
-- Modi armonici e pattern ricavati dalla ricostruzione web di Tero Parviainen: <https://teropa.info/musicmouse/>.
-- Audio: [Tone.js](https://tonejs.github.io/), campioni di pianoforte Salamander Grand Piano.
+## Credits
+- Original concept: *Music Mouse – An Intelligent Instrument*, Laurie Spiegel (1986).
+- Harmonic modes and patterns derived from Tero Parviainen's web reconstruction: <https://teropa.info/musicmouse/>.
+- Audio: [Tone.js](https://tonejs.github.io/), Salamander Grand Piano samples.
