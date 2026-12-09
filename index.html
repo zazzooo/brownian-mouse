@@ -8,12 +8,12 @@
 <style>
   :root {
     --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcdad3;
-    --main: #c2410c; --d1: #1d4ed8; --d2: #9333ea; --int: #15803d; --x: #c2410c; --y: #0f766e; --grid: #e7e5de; --gridC: #b9b6ac;
+    --main: #c2410c; --d1: #1d4ed8; --d2: #9333ea; --int: #15803d; --down: #dc2626; --x: #c2410c; --y: #0f766e; --grid: #e7e5de; --gridC: #b9b6ac;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #141413; --panel: #1d1d1b; --ink: #ecebe6; --muted: #9a9890; --line: #33322f;
-      --main: #fb923c; --d1: #60a5fa; --d2: #c084fc; --int: #4ade80; --x: #fb923c; --y: #2dd4bf; --grid: #2a2927; --gridC: #4a4945;
+      --main: #fb923c; --d1: #60a5fa; --d2: #c084fc; --int: #4ade80; --down: #f87171; --x: #fb923c; --y: #2dd4bf; --grid: #2a2927; --gridC: #4a4945;
     }
   }
   * { box-sizing: border-box; }
@@ -64,6 +64,12 @@
   td.muted { color: var(--muted); }
   tr.sep td { border-top: 2px solid var(--line); }
   .tablewrap { overflow-x: auto; }
+  .vguide { margin-top: 14px; }
+  .vguide p { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 4px 0 10px; max-width: 95ch; }
+  .vguide td:first-child { font-weight: 600; }
+  .vguide td:nth-child(-n+3), .vguide th, .vguide td.ex { white-space: nowrap; }
+  .vguide .cols { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 1700px) { .vguide .cols { grid-template-columns: 1fr; } }
   .keys { font-size: 12px; color: var(--muted); line-height: 1.8; }
   kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 11px; color: var(--ink); }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
@@ -77,6 +83,10 @@
   .ov-head h1 { font-size: 20px; margin: 0 0 4px; }
   .ov-head p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
   .gal-group { margin: 18px 0 8px; }
+  .yahoo { display: flex; flex-direction: column; gap: 8px; }
+  .yahoo input { width: 140px; box-sizing: border-box; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 13px; text-transform: uppercase; }
+  .yahoo button:disabled { opacity: .5; cursor: progress; }
   .v3box { height: 100%; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
   #v3Canvas { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
   #v3Canvas.drag { cursor: grabbing; }
@@ -118,6 +128,31 @@
     <label id="csvRow" class="hidden">CSV file <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
     <label id="pairXRow" class="hidden">Stock X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
     <label id="pairYRow" class="hidden">Stock Y <input type="file" id="csvY" accept=".csv,text/csv" style="width:140px"></label>
+    <div id="yahooBox" class="hidden yahoo">
+      <label>Ticker <input id="yTicker" list="yPresets" value="^GSPC" spellcheck="false" autocomplete="off" aria-label="Ticker"></label>
+      <label id="yTicker2Row" class="hidden">Ticker Y <input id="yTicker2" list="yPresets" value="^IXIC" spellcheck="false" autocomplete="off" aria-label="Second ticker"></label>
+      <label>Period
+        <select id="yPeriod">
+          <option value="5d|1m">5 days · 1 min</option>
+          <option value="1mo|5m">1 month · 5 min</option>
+          <option value="6mo|1h">6 months · hourly</option>
+          <option value="1y|1d" selected>1 year · daily</option>
+          <option value="5y|1d">5 years · daily</option>
+          <option value="10y|1wk">10 years · weekly</option>
+          <option value="max|1mo">Full history · monthly</option>
+        </select></label>
+      <button id="yLoad" class="secondary">Load from Yahoo</button>
+    </div>
+    <datalist id="yPresets">
+      <option value="^GSPC">S&amp;P 500</option><option value="^IXIC">Nasdaq Composite</option>
+      <option value="^NDX">Nasdaq 100</option><option value="^DJI">Dow Jones</option>
+      <option value="^RUT">Russell 2000</option><option value="^VIX">VIX volatility index</option>
+      <option value="SPY">SPDR S&amp;P 500 ETF</option><option value="QQQ">Invesco QQQ (Nasdaq 100)</option>
+      <option value="AAPL">Apple</option><option value="MSFT">Microsoft</option><option value="NVDA">Nvidia</option>
+      <option value="AMZN">Amazon</option><option value="GOOGL">Alphabet</option><option value="META">Meta</option>
+      <option value="TSLA">Tesla</option><option value="AVGO">Broadcom</option><option value="NFLX">Netflix</option>
+      <option value="JPM">JPMorgan Chase</option><option value="BRK-B">Berkshire Hathaway</option><option value="XOM">Exxon Mobil</option>
+    </datalist>
     <label id="corrRow" class="hidden">Correlation <input type="range" id="corr" min="-1" max="1" step="0.05" value="0.5"><span class="v" id="corrV"></span></label>
     <label>Axes
       <select id="mapping">
@@ -214,12 +249,39 @@
         <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>4</kbd> derivative voices<br>
         <kbd>⌥</kbd>+<kbd>1</kbd>–<kbd>4</kbd> 2nd derivative voices<br>
         <kbd>⌃</kbd>+<kbd>1</kbd>–<kbd>4</kbd> integral voices<br>
-        <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> treatment (same modifiers)<br>
+        <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> treatment · <kbd>B</kbd> voicing (same modifiers)<br>
         <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd> toggle the four panels<br>
         <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> mode ·
         <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato (all panels)<br>
         <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> change pattern<br>
         <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo · <kbd>T</kbd> 3D view
+      </div>
+    </div>
+    <div class="panel vguide">
+      <h2 style="margin:0 0 4px">Voicing guide: how the chord changes</h2>
+      <p>Voice 1 is the melody (Y axis) and is never affected. Voices 2·3·4 are a chord on the X axis: voice 2 is the root and the <b>Voicing</b> menu of each panel decides which notes voices 3 and 4 add above it.
+        In 7-note modes (Diatonic, Middle Eastern) the intervals are counted in scale degrees, so the chord takes the colour of the degree it lands on; in the other modes the nearest scale note is used. All panels start on <b>Mode default</b>, the original Music Mouse. <kbd>B</kbd> cycles the main panel; <kbd>Shift</kbd>/<kbd>⌥</kbd>/<kbd>⌃</kbd>+<kbd>B</kbd> the derivative, 2nd derivative and integral.</p>
+      <div class="cols">
+        <div class="tablewrap"><table>
+          <tr><th>Voicing</th><th>Voices 2 · 3 · 4</th><th>Semitones</th><th>In C major, on C · D · E · G</th><th>Sound</th></tr>
+          <tr><td>Close triad</td><td>root · 3rd · 5th</td><td>0 · 3/4 · 7</td><td class="ex">C–E–G · D–F–A · E–G–B · G–B–D</td><td>plain major/minor chord</td></tr>
+          <tr><td>Open triad</td><td>root · 5th · 10th</td><td>0 · 7 · 15/16</td><td class="ex">C–G–E · D–A–F · E–B–G · G–D–B</td><td>the same chord, spread wide</td></tr>
+          <tr><td>Power</td><td>root · 5th · octave</td><td>0 · 7 · 12</td><td class="ex">C–G–C · D–A–D · E–B–E · G–D–G</td><td>no 3rd: neither major nor minor</td></tr>
+          <tr><td>Sus4</td><td>root · 4th · 5th</td><td>0 · 5 · 7</td><td class="ex">C–F–G · D–G–A · E–A–B · G–C–D</td><td>suspended, wants to resolve</td></tr>
+          <tr><td>Quartal</td><td>root · 4th · 7th</td><td>0 · 5 · 10/11</td><td class="ex">C–F–B · D–G–C · E–A–D · G–C–F</td><td>stacked 4ths, modal/jazz</td></tr>
+          <tr><td>Add9 cluster</td><td>root · 2nd · 3rd</td><td>0 · 2 · 3/4</td><td class="ex">C–D–E · D–E–F · E–F–G · G–A–B</td><td>close cluster, tense</td></tr>
+          <tr><td>Add9 open</td><td>root · 5th · 9th</td><td>0 · 7 · 14</td><td class="ex">C–G–D · D–A–E · E–B–F · G–D–A</td><td>open and airy, like the Chromatic default</td></tr>
+          <tr><td>Auto</td><td colspan="4" style="white-space:normal">follows the curve's 3rd dimension: Close when calm → Open → Sus4 → Quartal → Add9 when agitated. The menu shows the one in use.</td></tr>
+        </table></div>
+        <div class="tablewrap"><table>
+          <tr><th>Mode default</th><th>Voices 2 · 3 · 4</th><th>Example on C</th></tr>
+          <tr><td>Diatonic</td><td>root · 5th · 10th (scale degrees)</td><td class="ex">C–G–E</td></tr>
+          <tr><td>Middle Eastern</td><td>root · 5th · 10th (scale degrees)</td><td class="ex">C–G–E</td></tr>
+          <tr><td>Chromatic</td><td>root · +7 · +14 semitones</td><td class="ex">C–G–D</td></tr>
+          <tr><td>Octatonic</td><td>root · +4 · +6 scale steps</td><td class="ex">C–F♯–A</td></tr>
+          <tr><td>Pentatonic</td><td>root · +3 · +7 scale steps</td><td class="ex">C–G–E</td></tr>
+          <tr><td>Quartal</td><td>root · +1 · +2 steps (4ths)</td><td class="ex">C–F–B♭</td></tr>
+        </table></div>
       </div>
     </div>
   </section>
@@ -266,6 +328,8 @@
       <span>dots on the trail = notes: <b class="v3dot" style="background:var(--int)"></b>integral
         <b class="v3dot" style="background:var(--main)"></b>main <b class="v3dot" style="background:var(--d1)"></b>derivative
         <b class="v3dot" style="background:var(--d2)"></b>2nd</span>
+      <span id="v3Updown" class="hidden"><i style="border-color:var(--int)"></i>price rising
+        <i style="border-color:var(--down);margin-left:6px"></i>falling</span>
       <span>drag to rotate · scroll to zoom · Esc to close · the music keeps playing</span>
     </div>
   </div>
@@ -314,6 +378,18 @@
       <option value="arpeggio">Arpeggio</option>
       <option value="line">Line</option>
       <option value="improvise">Improvise</option>
+    </select>
+    <span class="k">Voicing</span>
+    <select class="voicing" title="Chord built by voices 2, 3 and 4 over the bass (key B, with the same modifiers as 1-4)">
+      <option value="close">Close triad (1 3 5)</option>
+      <option value="open">Open triad (1 5 10)</option>
+      <option value="power">Power (1 5 8)</option>
+      <option value="sus4">Sus4 (1 4 5)</option>
+      <option value="quartal">Quartal (1 4 7)</option>
+      <option value="add9">Add9 cluster (1 2 3)</option>
+      <option value="nine">Add9 open (1 5 9)</option>
+      <option value="auto">Auto (follows the curve)</option>
+      <option value="default">Mode default (Music Mouse)</option>
     </select>
     <span class="k">Timbre</span>
     <select class="timbre">
@@ -433,6 +509,50 @@ const map2 = (f, init) => () => { let s = init.slice();
   return { step() { s = f(s); return { a: s[0], b: s[1] }; } }; };
 const cauchy = () => Math.max(-25, Math.min(25, Math.tan(Math.PI * (Math.random() - 0.5))));
 
+// Yahoo series play back and forth, so the loop has no jump from the last price to the first
+const pingPong = (i, n) => { if (n < 2) return 0; const p = 2 * (n - 1), k = i % p; return k < n ? k : p - k; };
+let yahooData = [], yahooPair = [];
+const yahooNames = { a: "", b: "", z: "volume" };
+// Catmull-Rom interpolation of arr[i][key] at fractional index f: smooth curve through the data points
+function seriesAt(arr, key, f) {
+  const n = arr.length, i = Math.floor(f), t = f - i;
+  const g = k => arr[Math.max(0, Math.min(n - 1, k))][key];
+  const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+}
+// Adds to each row: trend (centred average of log returns) and z (log volume, or realised
+// volatility when the series has no volume, e.g. indices at 1 minute). Both come from the data
+// itself, not the playback direction, so the way back retraces the same 3D figure.
+function enrichSeries(rows) {
+  const n = rows.length, W = Math.max(3, Math.round(n / 40));
+  const ma = (arr, w) => arr.map((_, i) => { let sum = 0, cnt = 0;
+    for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) { sum += arr[k]; cnt++; } return sum / cnt; });
+  const lp = rows.map(r => Math.log(r.close));
+  const ret = lp.map((v, i) => (i ? v - lp[i - 1] : 0));
+  const hasVol = rows.filter(r => r.volume > 0).length > 0.8 * n;
+  let last = 0; // fill the odd zero-volume bar with the previous value
+  const lv = rows.map(r => (r.volume > 0 ? (last = Math.log(r.volume)) : last));
+  const trend = ma(ret, W), z = hasVol ? ma(lv, W) : ma(ret.map(Math.abs), W);
+  return { rows: rows.map((r, i) => ({ ...r, trend: trend[i], z: z[i] })), zName: hasVol ? "volume" : "volatility" };
+}
+const SUB = 3; // interpolated steps per data point
+// 3D point of a market series at fractional index f: [time, ..., ..., colour value]
+// one ticker: time × price × volume, coloured by trend (rising / falling)
+const single3d = (d, f) => [f, seriesAt(d, "close", f), seriesAt(d, "z", f), seriesAt(d, "trend", f)];
+// two tickers: time × price X × price Y, coloured by which one is doing better
+const pair3d = (d, f) => [f, seriesAt(d, "a", f), seriesAt(d, "b", f), seriesAt(d, "rel", f)];
+const marketSource = (data, pick) => () => { let i = 0;
+  return { step() { const d = data(); if (!d.length) return { a: 0, b: 0 };
+    const f = pingPong(i++, (d.length - 1) * SUB + 1) / SUB;
+    return pick(d, f); } }; };
+// music: X = price, Y = its derivative; volume = 3rd dimension (velocity)
+const MARKET1 = { mapping: "deriv", axes: ["price", "volume"], data: true, market: true, p3: single3d,
+  make: marketSource(() => yahooData, (d, f) => { const z = seriesAt(d, "z", f);
+    return { a: seriesAt(d, "close", f), b: z, c: z, p3: single3d(d, f) }; }) };
+// music: X and Y = the two prices; their average volume = 3rd dimension
+const MARKET2 = { mapping: "2d", axes: ["ticker X", "ticker Y"], data: true, market: true, pair: true, p3: pair3d,
+  make: marketSource(() => yahooPair, (d, f) => ({ a: seriesAt(d, "a", f), b: seriesAt(d, "b", f), c: seriesAt(d, "z", f), p3: pair3d(d, f) })) };
+
 // mapping = default axes when the curve is selected; axes = names of components A and B
 const CURVES = [
   // ---- random processes
@@ -538,6 +658,20 @@ const CURVES = [
           a += amp * Math.cos(f * t); b += amp * Math.sin(f * t * 1.13 + n); c += amp * Math.sin(f * t * 0.87 + 2 * n); }
         return { a, b, c }; } }; } },
 
+  // ---- market data from Yahoo Finance (needs the local server, see server.py)
+  { id: "spx", group: "Market data (Yahoo)", name: "S&P 500", preset: ["^GSPC"], ...MARKET1,
+    desc: "The 500 largest US companies. Downloaded live from Yahoo Finance." },
+  { id: "ixic", group: "Market data (Yahoo)", name: "Nasdaq Composite", preset: ["^IXIC"], ...MARKET1,
+    desc: "Every stock listed on the Nasdaq: tech-heavy, more nervous." },
+  { id: "ndx", group: "Market data (Yahoo)", name: "Nasdaq 100", preset: ["^NDX"], ...MARKET1,
+    desc: "The 100 largest non-financial Nasdaq companies." },
+  { id: "spxixic", group: "Market data (Yahoo)", name: "S&P 500 vs Nasdaq", preset: ["^GSPC", "^IXIC"], ...MARKET2,
+    desc: "S&P 500 on X, Nasdaq Composite on Y: when they diverge, so do the voices." },
+  { id: "ticker", group: "Market data (Yahoo)", name: "US stock…", preset: ["AAPL"], ...MARKET1,
+    desc: "Any ticker: AAPL, NVDA, TSLA, SPY… Type it in the Ticker field." },
+  { id: "tickerpair", group: "Market data (Yahoo)", name: "Two US stocks…", preset: ["AAPL", "MSFT"], ...MARKET2,
+    desc: "Two tickers, one per axis, aligned by timestamp." },
+
   // ---- your data
   { id: "csv", group: "Your data", name: "Stock from CSV…", mapping: "deriv", axes: ["close", "volume"], data: true,
     desc: "Load a price history (Yahoo Finance or Stooq export, Close column).",
@@ -637,7 +771,7 @@ function advance(steps) {
   const vol = +el.vol.value, alpha = +el.smooth.value, win = +el.window.value, dt = 0.05;
   const s = sig;
   for (let k = 0; k < steps; k++) {
-    const { a, b, c } = state.source.step(dt, vol);
+    const { a, b, c, p3 } = state.source.step(dt, vol);
     const raw = s.prevA == null ? 0 : (a - s.prevA) / dt;
     s.prevA = a;
     s.prevD1 = s.d1;
@@ -680,7 +814,7 @@ function advance(steps) {
     // third dimension: native when the curve has one, otherwise acceleration of the main X
     state.hasC = typeof c === "number" && isFinite(c);
     if (state.hasC) { s.rC.push(c, win); state.z = clamp01(s.rC.norm(c)); } else state.z = state.pos[2].x;
-    push3d(a, b, c);
+    push3d(a, b, c, p3);
     state.history.push(state.pos.map(p => [p.x, p.y]));
     if (state.history.length > HIST) state.history.shift();
   }
@@ -693,7 +827,7 @@ function makeLayer(id, level, name, sub, colorVar, midiCh, d) {
   return { id, level, name, sub, colorVar, midiCh, enabled: true,
     voicesOn: d.voicesOn || [true, true, true, true], voices: [null, null, null, null],
     treatment: d.treatment, timbre: d.timbre, octave: d.octave || 0, detune: 0, gain: d.gain, articulation: "legato",
-    rate: d.rate || "16n", minJump: 0, lastPlayed: [null, null, null, null], patStep: 0,
+    rate: d.rate || "16n", voicing: d.voicing || "default", autoIdx: null, minJump: 0, lastPlayed: [null, null, null, null], patStep: 0,
     arpIdx: 0, fired: new Set(), firedAt: 0, ui: null };
 }
 // order = left-to-right panel order
@@ -711,13 +845,56 @@ const layerIntensity = L => {
   return clamp01(Math.max(Math.abs(p.x - 0.5), Math.abs(p.y - 0.5)) * 2);
 };
 
+// Voicings: target intervals (semitones) of voices 3 and 4 above the bass. Each target is
+// resolved to the nearest note of the current mode, so a "third" is major or minor depending
+// on the degree, and every voicing works in every mode (x.5 = "either of the two").
+// steps = the same intervals counted in degrees of a 7-note scale (used to break ties there)
+const VOICINGS = {
+  close:   { name: "Close",   iv: [3.5, 7],  steps: [2, 4] },
+  open:    { name: "Open",    iv: [7, 15.5], steps: [4, 9] },
+  power:   { name: "Power",   iv: [7, 12],   steps: [4, 7] },
+  sus4:    { name: "Sus4",    iv: [5, 7],    steps: [3, 4] },
+  quartal: { name: "Quartal", iv: [5, 10],   steps: [3, 6] },
+  add9:    { name: "Add9",    iv: [2, 3.5],  steps: [1, 2] },
+  nine:    { name: "Add9 open", iv: [7, 14], steps: [4, 8] },
+};
+// Auto: calm curve -> consonant, agitated -> dissonant, driven by the 3rd dimension
+const AUTO_ORDER = ["close", "open", "sus4", "quartal", "add9"];
+function resolveVoicing(L) {
+  if (L.voicing !== "auto") return L.voicing;
+  const t = state.z * AUTO_ORDER.length; // hysteresis: change only when clearly in another band
+  if (L.autoIdx == null || Math.abs(t - (L.autoIdx + 0.5)) > 0.65)
+    L.autoIdx = Math.max(0, Math.min(AUTO_ORDER.length - 1, Math.floor(t)));
+  return AUTO_ORDER[L.autoIdx];
+}
+// scale-step offsets of voices 3 and 4 above the bass at index b
+function voicingSteps(L, mode, xs, b) {
+  const v = VOICINGS[resolveVoicing(L)];
+  if (!v || b < 0 || b >= xs.length) return MODES[mode].voiceSteps;
+  // 7-note scales: count degrees like a musician (B-D-F, F-B-E); others: nearest note, thirds major
+  const heptatonic = new Set(xs.map(m => m % 12)).size === 7;
+  if (heptatonic) return v.steps.map(k => (b + k < xs.length ? k : xs.length));
+  let prev = 0;
+  return v.iv.map(target => {
+    const upOnTie = target % 1 !== 0; // thirds (x.5) -> major
+    let best = null, bestD = Infinity;
+    for (let j = b + prev + 1; j < xs.length; j++) { // always above the previous voice
+      const d = Math.abs(xs[j] - xs[b] - target);
+      if (d < bestD || (upOnTie && d === bestD)) { best = j; bestD = d; }
+      if (xs[j] - xs[b] > target + 2) break;
+    }
+    prev = best != null && bestD <= 1.5 ? best - b : xs.length; // out of range -> voice silent
+    return prev;
+  });
+}
+
 function computeVoices(L, patOffset) {
   const mode = el.mode.value, tr = +el.transpose.value;
   const xs = scaleNotes(mode, tr, X_RANGE), ys = scaleNotes(mode, tr, Y_RANGE);
   const { x, y } = state.pos[L.level];
   const ix = Math.round(x * (xs.length - 1));
   const iy = Math.round(y * (ys.length - 1));
-  const [s3, s4] = MODES[mode].voiceSteps;
+  const [s3, s4] = voicingSteps(L, mode, xs, ix + patOffset);
   const shift = 12 * L.octave + L.detune;
   const pick = (arr, i) => (i >= 0 && i < arr.length ? arr[i] + shift : null);
   let i3 = ix + s3;
@@ -905,32 +1082,51 @@ const V3_N = 1400, V3_TAU = 8;
 const v3 = { open: false, mode: "native", pts: [], box: null, delayBuf: [],
   yaw: 0.7, pitch: 0.35, zoom: 1, drag: null };
 const v3Mode = () => (v3.mode === "native" && !state.hasC ? "phase" : v3.mode);
-function push3d(a, b, c) {
+function push3d(a, b, c, p3) {
   const d = v3.delayBuf, x = state.pos[0].x;
   d.push(x); if (d.length > 2 * V3_TAU + 1) d.shift();
   let P = null;
   const m = v3Mode();
-  if (m === "native") P = [a, b, c];
+  if (m === "native") P = p3 || [a, b, c];
   else if (m === "phase") P = [state.pos[0].x, state.pos[1].x, state.pos[2].x];
   else if (d.length === 2 * V3_TAU + 1) P = [d[d.length - 1], d[V3_TAU], d[0]];
   if (!P || !P.every(isFinite)) return;
   v3.pts.push(P);
   if (v3.pts.length > V3_N) v3.pts.shift();
 }
+const axis3Name = () => { const cv = curveById(state.sourceName); return cv.market ? yahooNames.z : cv.axis3 || "c"; };
 function v3AxisNames() {
   const m = v3Mode(), cv = curveById(state.sourceName);
   if (m === "phase") return ["x", "ẋ (velocity)", "ẍ (acceleration)"];
   if (m === "delay") return ["x(t)", "x(t−τ)", "x(t−2τ)"];
-  const [a, b] = state.sourceName === "pair" ? [pairNames.x, pairNames.y] : cv.axes;
-  return [a, b, cv.axis3 || "c"];
+  const [a, b] = rawAxisNames();
+  if (cv.market) return cv.pair ? ["time", a, b] : ["time", `${a} price`, yahooNames.z];
+  return [a, b, axis3Name()];
 }
 function v3Describe() {
   const m = v3Mode(), cv = curveById(state.sourceName);
   const why = v3.mode === "native" && m !== "native" ? ` ${cv.name} has no third dimension, so the phase space is shown.` : "";
-  const txt = { native: `${cv.name} in its own three dimensions.`,
+  const native = cv.market ? (cv.pair ? `Time from left to right, ${yahooNames.a} up, ${yahooNames.b} in depth. Green while ${yahooNames.a} does better, red while ${yahooNames.b} does.`
+    : `${yahooNames.a || cv.name} over time, with trading ${yahooNames.z} as depth. Green while the price rises, red while it falls.`)
+    : `${cv.name} in its own three dimensions.`;
+  const txt = { native,
     phase: "The main X against its velocity and acceleration: the same quantities the panels play.",
     delay: "The main X against itself a moment earlier and two moments earlier (Takens embedding): recovers the shape of the system behind a single series." }[m];
   el.v3Desc.textContent = txt + why;
+  document.getElementById("v3Updown").classList.toggle("hidden", !(m === "native" && cv.market));
+}
+// whole market series sampled like the playback (cached per loaded series)
+function marketPath() {
+  const cv = curveById(state.sourceName);
+  if (!cv.market || v3Mode() !== "native") return null;
+  const d = cv.pair ? yahooPair : yahooData;
+  if (d.length < 2) return null;
+  if (v3.fullFor !== d) {
+    v3.fullFor = d; v3.full = [];
+    const N = (d.length - 1) * SUB, every = Math.max(1, Math.ceil(N / 2500)); // keep long series light
+    for (let k = 0; k <= N; k += every) v3.full.push(cv.p3(d, k / SUB));
+  }
+  return v3.full;
 }
 function open3d() {
   v3.open = true; el.view3d.classList.remove("hidden"); v3Describe();
@@ -943,9 +1139,10 @@ function draw3d() {
   ctx.clearRect(0, 0, w, h);
   const P = v3.pts, n = P.length;
   if (n < 3) return;
+  const full = marketPath(); // market data: draw the whole series as a landscape
   // bounding box, eased so the view doesn't jump
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const p of P) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+  for (const p of full || P) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
   if (!v3.box) v3.box = { lo: lo.slice(), hi: hi.slice() };
   else for (let k = 0; k < 3; k++) { v3.box.lo[k] += 0.04 * (lo[k] - v3.box.lo[k]); v3.box.hi[k] += 0.04 * (hi[k] - v3.box.hi[k]); }
   const ctr = [0, 1, 2].map(k => (v3.box.lo[k] + v3.box.hi[k]) / 2);
@@ -978,11 +1175,32 @@ function draw3d() {
     const pq = proj(q), tw = ctx.measureText(t).width;
     ctx.fillText(t, Math.max(4, Math.min(w - tw - 4, pq[0] - 10)), Math.max(14, Math.min(h - 4, pq[1])));
   });
-  // trail: older = fainter, farther = fainter
   const Q = P.map(p => proj(norm(p)));
   const col = C["--main"];
-  ctx.strokeStyle = col; ctx.lineCap = "round";
-  for (let i = 1; i < n; i++) {
+  ctx.lineCap = "round";
+  if (full) {
+    // landscape: curtain down to the floor, floor shadow, then the line, green up / red down
+    const F = full.map(p => ({ top: proj(norm(p)), floor: proj([norm(p)[0], -1, norm(p)[2]]), up: p[3] >= 0 }));
+    ctx.lineWidth = 1; ctx.globalAlpha = 0.13;
+    const step = Math.max(1, Math.round(F.length / 600));
+    for (const up of [true, false]) {
+      ctx.strokeStyle = up ? C["--int"] : C["--down"]; ctx.beginPath();
+      for (let i = 0; i < F.length; i += step) if (F[i].up === up) { ctx.moveTo(F[i].top[0], F[i].top[1]); ctx.lineTo(F[i].floor[0], F[i].floor[1]); }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.25; ctx.strokeStyle = C["--gridC"]; ctx.beginPath();
+    F.forEach((f, i) => (i ? ctx.lineTo(f.floor[0], f.floor[1]) : ctx.moveTo(f.floor[0], f.floor[1]))); ctx.stroke();
+    ctx.globalAlpha = 0.95; ctx.lineWidth = 2;
+    for (let i = 1; i < F.length;) { // one path per run of the same colour
+      const up = F[i].up;
+      ctx.strokeStyle = up ? C["--int"] : C["--down"]; ctx.beginPath(); ctx.moveTo(F[i - 1].top[0], F[i - 1].top[1]);
+      for (; i < F.length && F[i].up === up; i++) ctx.lineTo(F[i].top[0], F[i].top[1]);
+      ctx.stroke();
+    }
+  }
+  // trail: older = fainter, farther = fainter (for market data the landscape already shows the path)
+  ctx.strokeStyle = col;
+  for (let i = 1; i < n && !full; i++) {
     const age = i / n, depth = 0.35 + 0.65 * clamp01(1 - (Q[i][2] + 1.5) / 3);
     ctx.globalAlpha = age * age * depth * 0.9;
     ctx.lineWidth = 0.6 + 1.6 * depth;
@@ -1030,7 +1248,7 @@ function draw3d() {
 let C = {}; // colour cache, refreshed once per frame
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
-  for (const n of ["--ink","--muted","--grid","--gridC","--x","--y","--main","--d1","--d2","--int"]) C[n] = cs.getPropertyValue(n).trim();
+  for (const n of ["--ink","--muted","--grid","--gridC","--x","--y","--main","--d1","--d2","--int","--down"]) C[n] = cs.getPropertyValue(n).trim();
 }
 function fitCanvas(c) {
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -1113,11 +1331,17 @@ function drawGrid(L) {
 }
 
 // names of what drives X and Y, for legends
+// names of the curve's raw components A and B (file or ticker names when known)
+function rawAxisNames() {
+  const src = state.sourceName, c = curveById(src);
+  const [cA, cB] = c.axes;
+  if (src === "pair") return [pairNames.x, pairNames.y];
+  if (c.market) return [yahooNames.a || cA, c.pair ? yahooNames.b || cB : cB];
+  return [cA, cB];
+}
 function baseAxisNames() {
-  const src = state.sourceName, m = el.mapping.value;
-  const [cA, cB] = curveById(src).axes;
-  const nA = src === "pair" ? pairNames.x : cA;
-  const nB = src === "pair" ? pairNames.y : cB;
+  const m = el.mapping.value;
+  const [nA, nB] = rawAxisNames();
   return { deriv: ["value", "derivative"], deriv2: ["derivative", "2nd derivative"],
     "2d": [nA, nB], d2d: [`deriv. ${nA}`, `deriv. ${nB}`] }[m];
 }
@@ -1143,7 +1367,7 @@ function drawTable() {
   html += `<tr class="sep"><td>X coordinate</td><td class="muted">${ax}</td>${order.map(L => `<td>${state.pos[L.level].x.toFixed(2)}</td>`).join("")}</tr>`;
   html += `<tr><td>Y coordinate</td><td class="muted">${ay}</td>${order.map(L => `<td>${state.pos[L.level].y.toFixed(2)}</td>`).join("")}</tr>`;
   const vel = Math.round(noteVelocity(layerIntensity(layerById("main"))) * 127);
-  html += `<tr><td>Z (3rd dim.)</td><td class="muted">${state.hasC ? (curveById(state.sourceName).axis3 || "c") : "accel. of x"}</td>` +
+  html += `<tr><td>Z (3rd dim.)</td><td class="muted">${state.hasC ? axis3Name() : "accel. of x"}</td>` +
     `<td colspan="4">${state.z.toFixed(2)} <span class="muted">· velocity ${vel}/127</span></td></tr>`;
   el.table.innerHTML = html;
 }
@@ -1154,7 +1378,7 @@ function frame() {
   if (frameN++ % 30 === 0) readColors(); // theme can change; no need to read styles every frame
   if (v3.open) draw3d();
   else { drawCurve(); for (const L of layers) drawGrid(L); }
-  if (frameN % 3 === 0) drawTable(); // 20 fps is plenty for text
+  if (frameN % 3 === 0) { drawTable(); syncAutoLabels(); } // 20 fps is plenty for text
   requestAnimationFrame(frame);
 }
 
@@ -1165,7 +1389,7 @@ const el = {};
 for (const id of ["play","reset","status","source","csvRow","csvFile","mapping","speed","vol","smooth","window","mode",
   "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
   "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr",
-  "gallery","galGrid","galClose","openGallery","open3d","view3d","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc"]) el[id] = document.getElementById(id);
+  "gallery","galGrid","galClose","openGallery","open3d","view3d","yahooBox","yTicker","yTicker2","yTicker2Row","yPeriod","yLoad","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc"]) el[id] = document.getElementById(id);
 const setStatus = t => { el.status.textContent = t; };
 
 // build the three layer panels from the template
@@ -1180,11 +1404,13 @@ for (const L of layers) {
     treatment: host.querySelector(".treatment"), timbre: host.querySelector(".timbre"),
     octave: host.querySelector(".octave"), detune: host.querySelector(".detune"),
     gain: host.querySelector(".gain"), articulation: host.querySelector(".articulation"),
-    rate: host.querySelector(".rate"), minJump: host.querySelector(".minjump"),
+    rate: host.querySelector(".rate"), minJump: host.querySelector(".minjump"), voicing: host.querySelector(".voicing"),
     vbtns: [...host.querySelectorAll(".vbtn")] };
   L.ui = ui;
   ui.treatment.value = L.treatment; ui.timbre.value = L.timbre; ui.gain.value = L.gain; ui.octave.value = L.octave;
-  ui.articulation.value = L.articulation; ui.rate.value = L.rate; ui.minJump.value = L.minJump;
+  ui.articulation.value = L.articulation; ui.rate.value = L.rate; ui.minJump.value = L.minJump; ui.voicing.value = L.voicing;
+  ui.autoOpt = ui.voicing.querySelector('option[value="auto"]');
+  ui.voicing.addEventListener("change", () => setVoicing(L, ui.voicing.value));
   ui.rate.addEventListener("change", () => { L.rate = ui.rate.value; });
   ui.minJump.addEventListener("change", () => { L.minJump = +ui.minJump.value; });
   ui.articulation.addEventListener("change", () => { L.articulation = ui.articulation.value; syncGlobalArticulation(); });
@@ -1201,6 +1427,19 @@ function toggleVoice(L, v) {
   L.ui.vbtns[v].classList.toggle("on", L.voicesOn[v]);
 }
 function setTreatment(L, t) { L.treatment = t; L.ui.treatment.value = t; }
+function setVoicing(L, v) { L.voicing = v; L.autoIdx = null; L.ui.voicing.value = v; }
+function cycleVoicing(L) {
+  const opts = [...L.ui.voicing.options].map(o => o.value);
+  setVoicing(L, opts[(opts.indexOf(L.voicing) + 1) % opts.length]);
+  setStatus(`${L.name} voicing: ${L.ui.voicing.selectedOptions[0].text}`);
+}
+// show which chord Auto is currently using, e.g. "Auto · Quartal"
+function syncAutoLabels() {
+  for (const L of layers) {
+    const t = L.voicing === "auto" && L.autoIdx != null ? `Auto · ${VOICINGS[AUTO_ORDER[L.autoIdx]].name}` : "Auto (follows the curve)";
+    if (L.ui.autoOpt.text !== t) L.ui.autoOpt.text = t;
+  }
+}
 // global "Articulation (all)": sets every panel; shows "Mixed" when panels differ
 function setAllArticulation(a) {
   for (const L of layers) { L.articulation = a; L.ui.articulation.value = a; }
@@ -1229,6 +1468,14 @@ el.source.addEventListener("change", () => {
   el.pairXRow.classList.toggle("hidden", src !== "pair");
   el.pairYRow.classList.toggle("hidden", src !== "pair");
   el.corrRow.classList.toggle("hidden", src !== "gbmpair");
+  const cv = curveById(src);
+  el.yahooBox.classList.toggle("hidden", !cv.market);
+  el.yTicker2Row.classList.toggle("hidden", !cv.pair);
+  if (cv.market) {
+    el.yTicker.value = cv.preset[0];
+    if (cv.pair) el.yTicker2.value = cv.preset[1];
+    loadYahoo();
+  }
   if (src === "csv" && !csvData.length) setStatus("Load a CSV with a Close column (e.g. a Yahoo Finance or Stooq export).");
   if (src === "pair" && !pairData.length) setStatus("Load two CSVs: one for the X axis and one for the Y axis (aligned by date).");
   // each curve has its natural default axes (e.g. Lorenz x/z, 1-D processes value/derivative)
@@ -1271,7 +1518,7 @@ function drawThumb(canvas, c) {
   ctx.clearRect(0, 0, w, h);
   if (c.data) {
     ctx.fillStyle = C["--muted"]; ctx.font = "600 15px system-ui"; ctx.textAlign = "center";
-    ctx.fillText("CSV", w / 2, h / 2 + 5); ctx.textAlign = "start"; return;
+    ctx.fillText(c.market ? (c.preset || []).join(" × ") : "CSV", w / 2, h / 2 + 5); ctx.textAlign = "start"; return;
   }
   const src = c.make(), pts = [];
   for (let i = 0; i < 1400; i++) { const { a, b } = src.step(0.05, 1); if (i >= 150) pts.push([a, b]); }
@@ -1339,6 +1586,75 @@ el.output.addEventListener("change", () => {
 });
 el.midiPort.addEventListener("change", () => { midiOut = midiAccess && midiAccess.outputs.get(el.midiPort.value); });
 
+// ---- Yahoo Finance (through the local server: Yahoo sends no CORS headers)
+const yCache = new Map();
+async function fetchChart(symbol, period) {
+  const key = `${symbol}|${period}`;
+  if (yCache.has(key)) return yCache.get(key);
+  const help = "Yahoo data needs the local server: run python3 server.py and open http://127.0.0.1:8765";
+  if (location.protocol === "file:") throw new Error(help);
+  const [range, interval] = period.split("|");
+  let r;
+  try { r = await fetch(`api/chart?symbol=${encodeURIComponent(symbol)}&range=${range}&interval=${interval}`); }
+  catch { throw new Error(help); }
+  const j = await r.json().catch(() => null);
+  if (!j) throw new Error(help); // e.g. the static GitHub Pages site
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  yCache.set(key, j);
+  return j;
+}
+const fmtDate = t => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+let yahooReq = 0;
+async function loadYahoo() {
+  const c = curveById(state.sourceName);
+  if (!c.market) return;
+  const req = ++yahooReq; // ignore answers to superseded requests
+  const period = el.yPeriod.value, label = el.yPeriod.selectedOptions[0].text;
+  const s1 = el.yTicker.value.trim().toUpperCase(), s2 = el.yTicker2.value.trim().toUpperCase();
+  el.yTicker.value = s1; el.yTicker2.value = s2;
+  el.yLoad.disabled = true;
+  setStatus(`Downloading ${c.pair ? `${s1} and ${s2}` : s1} from Yahoo…`);
+  try {
+    if (c.pair) {
+      const [A, B] = await Promise.all([fetchChart(s1, period), fetchChart(s2, period)]);
+      if (req !== yahooReq) return;
+      const eA = enrichSeries(A.rows), eB = enrichSeries(B.rows);
+      for (const e of [eA, eB]) { // z to [0,1] so volume and volatility can be averaged
+        const zs = e.rows.map(r => r.z), lo = Math.min(...zs), hi = Math.max(...zs);
+        for (const r of e.rows) r.z = hi > lo ? (r.z - lo) / (hi - lo) : 0.5;
+      }
+      const byT = new Map(eB.rows.map(r => [r.t, r]));
+      const rows = eA.rows.filter(r => byT.has(r.t));
+      if (rows.length < 3) throw new Error(`${A.symbol} and ${B.symbol} have no dates in common`);
+      yahooPair = rows.map(r => { const o = byT.get(r.t);
+        return { a: r.close, b: o.close, z: (r.z + o.z) / 2, rel: r.trend - o.trend }; });
+      yahooNames.a = A.symbol; yahooNames.b = B.symbol;
+      yahooNames.z = eA.zName === eB.zName ? eA.zName : "activity";
+      setStatus(`${A.name} (X) × ${B.name} (Y): ${rows.length} points, ${label}, ` +
+        `${fmtDate(rows[0].t)} – ${fmtDate(rows[rows.length - 1].t)}. Press Play.`);
+    } else {
+      const A = await fetchChart(s1, period);
+      if (req !== yahooReq) return;
+      const e = enrichSeries(A.rows);
+      yahooData = e.rows; yahooNames.a = A.symbol; yahooNames.z = e.zName;
+      const first = A.rows[0], last = A.rows[A.rows.length - 1];
+      const chg = (100 * (last.close / first.close - 1)).toFixed(1);
+      setStatus(`${A.name}: ${A.rows.length} points, ${label}, ${fmtDate(first.t)} – ${fmtDate(last.t)} ` +
+        `(${chg > 0 ? "+" : ""}${chg}%). Press Play.`);
+    }
+    syncLabels();
+    resetSource();
+  } catch (e) {
+    if (req === yahooReq) setStatus(`Yahoo: ${e.message}`);
+  } finally {
+    if (req === yahooReq) el.yLoad.disabled = false;
+  }
+}
+el.yLoad.addEventListener("click", loadYahoo);
+el.yPeriod.addEventListener("change", loadYahoo);
+for (const inp of [el.yTicker, el.yTicker2])
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); loadYahoo(); } });
+
 // ---- 3D view wiring
 el.open3d.addEventListener("click", open3d);
 el.v3Close.addEventListener("click", close3d);
@@ -1380,9 +1696,9 @@ function cycleSelect(sel, dir) {
 }
 let lastPattern = "1";
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" && e.target.type === "file") return;
+  if (e.target.tagName === "INPUT" && !["range", "checkbox"].includes(e.target.type)) return; // typing a ticker
   if (e.metaKey) return;
-  if (e.ctrlKey && !/^Digit[1-4]$|^Key[QWER]$/.test(e.code)) return;
+  if (e.ctrlKey && !/^Digit[1-4]$|^Key[QWERB]$/.test(e.code)) return;
   if (!el.gallery.classList.contains("hidden")) { if (e.code === "Escape") closeGallery(); return; }
   if (v3.open && e.code === "Escape") { close3d(); return; }
   const code = e.code, k = e.key;
@@ -1392,6 +1708,7 @@ document.addEventListener("keydown", e => {
   const target = e.ctrlKey ? layerById("int") : e.altKey ? layerById("d2") : e.shiftKey ? layerById("d1") : layerById("main");
   if (/^Digit[1-4]$/.test(code)) { e.preventDefault(); toggleVoice(target, +code.slice(5) - 1); return; }
   if (treats[code]) { e.preventDefault(); setTreatment(target, treats[code]); return; }
+  if (code === "KeyB") { e.preventDefault(); cycleVoicing(target); return; }
   if (e.altKey) return;
   if (code === "Space") { e.preventDefault(); togglePlay(); }
   else if (modes[code]) setSelect(el.mode, modes[code]);

@@ -15,6 +15,23 @@ Four instruments play together, each on its own rhythm over the same tempo:
 
 Each panel has its own voices (1–4), rhythm (1/2 to 1/16 triplet), *min jump* (a voice sounds only if its new note is at least N semitones from the last one it played), articulation (legato/staccato), treatment, timbre, octave, volume and a *detune* in semitones outside the scale to create dissonance. There are 15 timbres: piano, FM synth, organ, e-piano, pluck, harp, marimba, bell, warm pad, strings, glass, bass, sub bass, acid and a tuned drum. Mode, pattern, transpose and tempo are shared; the *Articulation (all)* menu and the `L` key set the articulation of all four panels at once.
 
+### Voicing
+Voice 1 is the melody, driven by Y. Voices 2–4 are a chord driven by X: the bass and two voices above it. The **Voicing** menu of each panel picks that chord:
+
+| Voicing | Voices 2 · 3 · 4 |
+|---|---|
+| Close triad | root · 3rd · 5th |
+| Open triad | root · 5th · 10th |
+| Power | root · 5th · octave |
+| Sus4 | root · 4th · 5th |
+| Quartal | root · 4th · 7th |
+| Add9 cluster | root · 2nd · 3rd |
+| Add9 open | root · 5th · 9th |
+| **Auto** | follows the curve's 3rd dimension: close when calm, through open, sus4 and quartal, to add9 when agitated |
+| Mode default | the original Music Mouse intervals of each mode |
+
+In 7-note modes the intervals are counted in scale degrees, so the chord takes the colour of each degree: in C major, B gives B–D–F. In the other modes the nearest note is used, and an ambiguous third is taken as major. Every panel starts on *Mode default*, as in the original. A guide at the bottom of the page lists every voicing with examples in C major. `B` cycles the main panel's voicing; `Shift`/`⌥`/`⌃`+`B` cycle the other panels.
+
 ### Velocity
 *Velocity* is how hard each note is played: louder and brighter, or softer and darker. The **Velocity** menu chooses what drives it:
 - **3rd dimension** (default): the curve's third component, such as Lorenz *y* or the volatility of the synthetic stock. Curves without one use the acceleration.
@@ -48,12 +65,24 @@ On startup a gallery shows every curve with a live preview: pick the starting on
 
 The earlier version, without the gallery, is kept under the `v1.0` tag.
 
+### Market data from Yahoo Finance (local only)
+The **Market data (Yahoo)** group plays real price histories: S&P 500, Nasdaq Composite, Nasdaq 100, S&P 500 vs Nasdaq, or any US ticker (AAPL, NVDA, TSLA, SPY…). You choose the period, from 5 days at 1 minute to the full monthly history. Trading volume is the third dimension, so active sessions play louder. Indices with no intraday volume use volatility instead. The series is interpolated between data points and plays forwards and backwards, so the loop has no jump. In the 3D view it becomes a landscape: time from left to right, price up and volume in depth, with a curtain down to the floor. It is green while the price rises and red while it falls; for two tickers, green means the first one is doing better.
+
+Yahoo sends no CORS headers, so the browser cannot download the data by itself. A small local server does it:
+
+```sh
+python3 server.py        # then open http://127.0.0.1:8765
+```
+
+It serves the app and forwards the requests to Yahoo. It needs nothing beyond Python 3 and listens only on your machine. On the online GitHub Pages site this group shows how to start the server instead. Yahoo's chart API is unofficial: fine for personal use, but it may change or limit requests without notice.
+
 ### Keyboard
 | Keys | Action |
 |---|---|
 | `Space` | play / stop |
 | `1`–`4` · `Shift`+`1`–`4` · `⌥`+`1`–`4` · `⌃`+`1`–`4` | voices of main · derivative · 2nd derivative · integral |
 | `Q` `W` `E` `R` (+ same modifiers) | treatment: chord, arpeggio, line, improvise |
+| `B` (+ same modifiers) | next voicing |
 | `Z` `X` `C` `V` | toggle the 2nd derivative, derivative, main and integral panels |
 | `A` `S` `D` `F` `G` `H` | mode: chromatic, octatonic, middle eastern, diatonic, pentatonic, quartal |
 | `P` · `[` `]` | pattern on/off · change pattern |
