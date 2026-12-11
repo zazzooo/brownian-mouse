@@ -54,6 +54,9 @@ There are three spaces to choose from:
 
 Open the [online link](https://zazzooo.github.io/brownian-mouse/), or open `index.html` locally in a browser (Chrome recommended), and press **Play** or **Space**. Nothing to install: Tone.js and the piano samples are loaded from a CDN.
 
+### Saving your settings
+**Save settings** downloads every setting as a `.json` file: the curve, the tickers and period, harmony, key changes, sound and the four panels (voices, rhythm, voicing, timbre…). **Load settings** restores it. CSV files are not stored: load them again after the settings.
+
 ### Curves
 On startup a gallery shows every curve with a live preview: pick the starting one and the app computes its integral, derivative and second derivative in real time. The **Curves…** button reopens the gallery at any time.
 

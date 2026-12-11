@@ -126,6 +126,11 @@
       <button id="openGallery" class="secondary" title="Choose a starting curve">Curves…</button>
       <button id="open3d" class="secondary" title="3D view of the curve (T)">3D view</button>
     </div>
+    <div class="row">
+      <button id="saveCfg" class="secondary" title="Download every setting (curve, harmony, sound and the four panels) as a .json file">Save settings</button>
+      <button id="loadCfg" class="secondary" title="Load a .json file saved with Save settings">Load settings</button>
+      <input type="file" id="cfgFile" accept=".json,application/json" hidden>
+    </div>
     <div id="status">Press Play (or Space) to start the audio.</div>
 
     <h2>Source</h2>
@@ -1583,7 +1588,7 @@ for (const id of ["play","reset","status","source","csvRow","csvFile","mapping",
   "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
   "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr",
   "gallery","galGrid","galClose","openGallery","open3d","view3d","yahooBox","yTicker","yTicker2","yTicker2Row","yPeriod","yLoad","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc",
-  "keyMode","regimes","mktPlay","mktPlayRow","regRow","keyBox","regBar","keyNow","keyLegend"]) el[id] = document.getElementById(id);
+  "keyMode","regimes","mktPlay","mktPlayRow","saveCfg","loadCfg","cfgFile","regRow","keyBox","regBar","keyNow","keyLegend"]) el[id] = document.getElementById(id);
 const setStatus = t => { el.status.textContent = t; };
 
 // build the three layer panels from the template
@@ -1759,6 +1764,61 @@ function chooseCurve(id) {
   if (!curveById(id).data) setStatus(`${curveById(id).name}: derivatives computed live. Press Play.`);
 }
 el.openGallery.addEventListener("click", openGallery);
+
+// ---- save / load settings as a .json file
+const CFG_SKIP = new Set(["source", "output", "midiPort", "csvFile", "csvX", "csvY", "cfgFile"]);
+const LAYER_KEYS = ["enabled", "voicesOn", "rate", "minJump", "articulation", "treatment", "voicing", "timbre", "octave", "detune", "gain"];
+function cfgControls() { return [...document.querySelectorAll(".controls select[id], .controls input[id]")].filter(n => !CFG_SKIP.has(n.id) && n.type !== "file"); }
+function saveSettings() {
+  const global = {};
+  for (const n of cfgControls()) global[n.id] = n.type === "checkbox" ? n.checked : n.value;
+  const cfg = { app: "brownian-mouse", version: 1, saved: new Date().toISOString(), source: state.sourceName, global,
+    layers: Object.fromEntries(layers.map(L => [L.id, Object.fromEntries(LAYER_KEYS.map(k => [k, Array.isArray(L[k]) ? L[k].slice() : L[k]]))])) };
+  const name = `brownian-mouse-${state.sourceName}-${cfg.saved.slice(0, 10)}.json`;
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" })), download: name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setStatus(`Settings saved as ${name}.`);
+}
+function applySettings(cfg) {
+  if (!cfg || cfg.app !== "brownian-mouse") throw new Error("not a Brownian Mouse settings file");
+  const g = cfg.global || {};
+  if (cfg.source && curveById(cfg.source)) { // the curve first: choosing it resets axes and tickers to its defaults
+    if (g.yTicker != null) el.yTicker.value = g.yTicker;
+    el.source.value = cfg.source; state.sourceName = cfg.source;
+  }
+  const set = (n, v) => { if (n.type === "checkbox") n.checked = !!v; else n.value = v; };
+  // fire the curve's change handler with the saved tickers in place, then restore everything else
+  const cv = curveById(state.sourceName);
+  if (cv.market && !cv.demo) { const t1 = g.yTicker, t2 = g.yTicker2, per = g.yPeriod;
+    el.source.dispatchEvent(new Event("change"));
+    if (t1 != null) el.yTicker.value = t1; if (t2 != null) el.yTicker2.value = t2; if (per != null) el.yPeriod.value = per;
+    loadYahoo();
+  } else el.source.dispatchEvent(new Event("change"));
+  for (const n of cfgControls()) {
+    if (!(n.id in g) || ["yTicker", "yTicker2", "yPeriod"].includes(n.id)) continue;
+    set(n, g[n.id]);
+    if (n.id === "articulation") continue; // would overwrite the per-panel articulations restored below
+    n.dispatchEvent(new Event("input")); n.dispatchEvent(new Event("change"));
+  }
+  for (const L of layers) {
+    const d = (cfg.layers || {})[L.id]; if (!d) continue;
+    for (const k of LAYER_KEYS) if (k in d) L[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+    const ui = L.ui;
+    ui.enabled.checked = L.enabled; ui.rate.value = L.rate; ui.minJump.value = L.minJump; ui.articulation.value = L.articulation;
+    ui.treatment.value = L.treatment; ui.timbre.value = L.timbre; ui.octave.value = L.octave; ui.detune.value = L.detune; ui.gain.value = L.gain;
+    setVoicing(L, L.voicing);
+    ui.vbtns.forEach((b, i) => b.classList.toggle("on", !!L.voicesOn[i]));
+  }
+  syncGlobalArticulation(); syncLabels(); closeGallery();
+  const csv = cv.id === "csv" || cv.id === "pair" ? " Load the CSV file again: data files are not stored in the settings." : "";
+  setStatus(`Settings loaded (${cv.name}).${csv}`);
+}
+el.saveCfg.addEventListener("click", saveSettings);
+el.loadCfg.addEventListener("click", () => el.cfgFile.click());
+el.cfgFile.addEventListener("change", async () => {
+  const f = el.cfgFile.files[0]; el.cfgFile.value = ""; if (!f) return;
+  try { applySettings(JSON.parse(await f.text())); } catch (e) { setStatus(`Cannot load ${f.name}: ${e.message}`); }
+});
 el.galClose.addEventListener("click", closeGallery);
 el.gallery.addEventListener("click", e => { if (e.target === el.gallery) closeGallery(); });
 el.csvFile.addEventListener("change", async () => {
