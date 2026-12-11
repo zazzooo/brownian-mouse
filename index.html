@@ -87,6 +87,13 @@
   .yahoo input { width: 140px; box-sizing: border-box; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
     border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 13px; text-transform: uppercase; }
   .yahoo button:disabled { opacity: .5; cursor: progress; }
+  .keybox { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+  #regBar { width: 100%; height: 44px; border-radius: 6px; background: var(--bg); }
+  #keyNow { font-size: 13px; color: var(--ink); font-weight: 600; transition: background .4s; border-radius: 6px; padding: 2px 6px; margin: 0 -6px; }
+  #keyNow.flash { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .reglist { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; }
+  .reglist i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .reglist .on { color: var(--ink); font-weight: 600; }
   .v3box { height: 100%; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
   #v3Canvas { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
   #v3Canvas.drag { cursor: grabbing; }
@@ -124,6 +131,13 @@
     <h2>Source</h2>
     <label>Curve
       <select id="source"></select>
+    </label>
+    <label id="mktPlayRow" class="hidden" title="What happens when the data runs out">Playback
+      <select id="mktPlay">
+        <option value="loop" selected>Forward, then restart</option>
+        <option value="pingpong">Forward and back</option>
+        <option value="once">Once, then stop</option>
+      </select>
     </label>
     <label id="csvRow" class="hidden">CSV file <input type="file" id="csvFile" accept=".csv,text/csv" style="width:140px"></label>
     <label id="pairXRow" class="hidden">Stock X <input type="file" id="csvX" accept=".csv,text/csv" style="width:140px"></label>
@@ -178,6 +192,21 @@
         <option value="quartal">Quartal</option>
       </select>
     </label>
+    <label title="Market curves: the key follows the market regime found by a Markov switching model (key K)">Key changes
+      <select id="keyMode">
+        <option value="off">Off (use the Mode menu)</option>
+        <option value="parallel" selected>Same tonic (parallel modes)</option>
+        <option value="fifths">Related keys (circle of fifths)</option>
+      </select>
+    </label>
+    <label id="regRow" class="hidden" title="How many market regimes the Markov switching model looks for">Regimes
+      <select id="regimes"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+    </label>
+    <div id="keyBox" class="hidden keybox">
+      <div id="keyNow"></div>
+      <canvas id="regBar" aria-label="Market regimes over the whole series, with the playhead"></canvas>
+      <div id="keyLegend" class="reglist"></div>
+    </div>
     <label>Motion
       <select id="motion">
         <option value="parallel">Parallel</option>
@@ -254,7 +283,7 @@
         <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> mode ·
         <kbd>M</kbd> motion · <kbd>L</kbd> legato/staccato (all panels)<br>
         <kbd>P</kbd> pattern on/off · <kbd>[</kbd><kbd>]</kbd> change pattern<br>
-        <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo · <kbd>T</kbd> 3D view
+        <kbd>,</kbd><kbd>.</kbd> transpose · <kbd>↑</kbd><kbd>↓</kbd> tempo · <kbd>T</kbd> 3D view · <kbd>K</kbd> key changes
       </div>
     </div>
     <div class="panel vguide">
@@ -283,6 +312,21 @@
           <tr><td>Quartal</td><td>root · +1 · +2 steps (4ths)</td><td class="ex">C–F–B♭</td></tr>
         </table></div>
       </div>
+    </div>
+
+    <div class="panel vguide">
+      <h2 style="margin:0 0 4px">Key changes guide: market regimes</h2>
+      <p>With a market curve, a Markov switching model splits the series into regimes, each with its own average move and volatility, and ranks them from the most bullish to the most bearish. When the playhead enters a new regime the key changes at the start of the next bar.
+        <b>Same tonic</b> keeps the root and changes the scale: the notes change, the home note stays. <b>Related keys</b> keeps the notes of neighbouring keys on the circle of fifths and moves the home note. While key changes are on they replace the Mode menu. Examples with Transpose at 0; try them with the <b>Regime demo</b> curve.</p>
+      <div class="tablewrap"><table>
+        <tr><th>Regime</th><th>Same tonic (parallel)</th><th>Notes vs C major</th><th>Related keys (fifths)</th><th>Notes vs C major</th><th>Feel</th></tr>
+        <tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e"></i> Strong rally</td><td>C Lydian</td><td>F♯</td><td>G major</td><td>F♯, home on G</td><td>bright, lifted</td></tr>
+        <tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#84cc16"></i> Rise</td><td>C major</td><td>–</td><td>C major</td><td>–</td><td>home, serene</td></tr>
+        <tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#eab308"></i> Sideways</td><td>C Dorian</td><td>E♭, B♭</td><td>F major</td><td>B♭, home on F</td><td>suspended, waiting</td></tr>
+        <tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f97316"></i> Decline</td><td>C minor</td><td>E♭, A♭, B♭</td><td>A minor</td><td>none, home on A</td><td>sad</td></tr>
+        <tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#ef4444"></i> Sell-off</td><td>C Phrygian</td><td>D♭, E♭, A♭, B♭</td><td>D minor</td><td>B♭, home on D</td><td>dark, tense</td></tr>
+        <tr><td>Regimes</td><td colspan="5" style="white-space:normal">2 = rise / decline · 3 = rise / sideways / decline · 4 = strong rally / rise / decline / sell-off · 5 = all of them</td></tr>
+      </table></div>
     </div>
   </section>
 </main>
@@ -452,6 +496,12 @@ const MODES = {
   diatonic:   { intervals: [2, 2, 1, 2, 2, 2, 1], voiceSteps: [4, 9]  },
   pentatonic: { intervals: [2, 3, 2, 2, 3],       voiceSteps: [3, 7]  },
   quartal:    { intervals: [5],                   voiceSteps: [1, 2]  },
+  // 7-note modes used by the market key changes (always rooted on the tonic)
+  lydian:     { intervals: [2, 2, 2, 1, 2, 2, 1], voiceSteps: [4, 9]  },
+  ionian:     { intervals: [2, 2, 1, 2, 2, 2, 1], voiceSteps: [4, 9]  },
+  dorian:     { intervals: [2, 1, 2, 2, 2, 1, 2], voiceSteps: [4, 9]  },
+  aeolian:    { intervals: [2, 1, 2, 2, 1, 2, 2], voiceSteps: [4, 9]  },
+  phrygian:   { intervals: [1, 2, 2, 2, 1, 2, 2], voiceSteps: [4, 9]  },
 };
 const PATTERNS = {
   1: [0,4,5,0,4,3,4,5,0,4], 2: [0,2,4,7,4,2], 3: [0,1,2,3,4,3,2,1],
@@ -509,7 +559,7 @@ const map2 = (f, init) => () => { let s = init.slice();
   return { step() { s = f(s); return { a: s[0], b: s[1] }; } }; };
 const cauchy = () => Math.max(-25, Math.min(25, Math.tan(Math.PI * (Math.random() - 0.5))));
 
-// Yahoo series play back and forth, so the loop has no jump from the last price to the first
+// index going 0..n-1 and back (the "Forward and back" playback of market data)
 const pingPong = (i, n) => { if (n < 2) return 0; const p = 2 * (n - 1), k = i % p; return k < n ? k : p - k; };
 let yahooData = [], yahooPair = [];
 const yahooNames = { a: "", b: "", z: "volume" };
@@ -541,10 +591,17 @@ const SUB = 3; // interpolated steps per data point
 const single3d = (d, f) => [f, seriesAt(d, "close", f), seriesAt(d, "z", f), seriesAt(d, "trend", f)];
 // two tickers: time × price X × price Y, coloured by which one is doing better
 const pair3d = (d, f) => [f, seriesAt(d, "a", f), seriesAt(d, "b", f), seriesAt(d, "rel", f)];
+// Playback menu: restart from the beginning (jump = true on the wrap), go back and forth, or stop at the end
 const marketSource = (data, pick) => () => { let i = 0;
   return { step() { const d = data(); if (!d.length) return { a: 0, b: 0 };
-    const f = pingPong(i++, (d.length - 1) * SUB + 1) / SUB;
-    return pick(d, f); } }; };
+    const N = (d.length - 1) * SUB + 1, how = el.mktPlay.value;
+    let k, jump = false, end = false;
+    if (how === "pingpong") k = pingPong(i, N);
+    else if (how === "once") { k = Math.min(i, N - 1); end = i >= N - 1; }
+    else { k = i % N; jump = i > 0 && k === 0; }
+    i++;
+    const f = k / SUB, o = pick(d, f);
+    o.reg = d[Math.round(f)].reg; o.f = f; o.jump = jump; o.end = end; return o; } }; };
 // music: X = price, Y = its derivative; volume = 3rd dimension (velocity)
 const MARKET1 = { mapping: "deriv", axes: ["price", "volume"], data: true, market: true, p3: single3d,
   make: marketSource(() => yahooData, (d, f) => { const z = seriesAt(d, "z", f);
@@ -552,6 +609,123 @@ const MARKET1 = { mapping: "deriv", axes: ["price", "volume"], data: true, marke
 // music: X and Y = the two prices; their average volume = 3rd dimension
 const MARKET2 = { mapping: "2d", axes: ["ticker X", "ticker Y"], data: true, market: true, pair: true, p3: pair3d,
   make: marketSource(() => yahooPair, (d, f) => ({ a: seriesAt(d, "a", f), b: seriesAt(d, "b", f), c: seriesAt(d, "z", f), p3: pair3d(d, f) })) };
+
+// ---------------------------------------------------------------------------
+// Market regimes and key changes. A Gaussian hidden Markov model (Hamilton's
+// Markov switching model) is fitted to the returns: K hidden regimes, each with
+// its own mean and volatility, and a matrix of switching probabilities. The
+// regimes are ranked by mean return and mapped to five slots, brightest first.
+// ---------------------------------------------------------------------------
+const REGIMES = [
+  { name: "Strong rally", color: "#22c55e", parallel: { tonic: 0, mode: "lydian" },   fifths: { tonic: 7, mode: "ionian" } },
+  { name: "Rise",         color: "#84cc16", parallel: { tonic: 0, mode: "ionian" },   fifths: { tonic: 0, mode: "ionian" } },
+  { name: "Sideways",     color: "#eab308", parallel: { tonic: 0, mode: "dorian" },   fifths: { tonic: 5, mode: "ionian" } },
+  { name: "Decline",      color: "#f97316", parallel: { tonic: 0, mode: "aeolian" },  fifths: { tonic: 9, mode: "aeolian" } },
+  { name: "Sell-off",     color: "#ef4444", parallel: { tonic: 0, mode: "phrygian" }, fifths: { tonic: 2, mode: "aeolian" } },
+];
+const SLOT_MAP = { 2: [1, 3], 3: [1, 2, 3], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
+const MODE_LABEL = { lydian: "Lydian", ionian: "major", dorian: "Dorian", aeolian: "minor", phrygian: "Phrygian" };
+const keyName = (slot, how) => { const k = REGIMES[slot][how];
+  return `${NOTE_NAMES[(((k.tonic + +el.transpose.value) % 12) + 12) % 12]} ${MODE_LABEL[k.mode]}`; };
+
+// Baum-Welch (EM) for a 1-D Gaussian HMM with K states, scaled forward-backward.
+function fitHMM(x, K, iters = 80) {
+  const n = x.length;
+  const mean = x.reduce((a, v) => a + v, 0) / n;
+  const sd = Math.sqrt(x.reduce((a, v) => a + (v - mean) ** 2, 0) / n) || 1e-9, floor = sd * 0.05;
+  const srt = x.slice().sort((p, q) => p - q);
+  const mu = Array.from({ length: K }, (_, k) => srt[Math.floor((k + 0.5) / K * (n - 1))]);
+  const sg = Array(K).fill(sd / Math.sqrt(K));
+  const P = Array.from({ length: K }, (_, i) => Array.from({ length: K }, (_, j) => (i === j ? 0.95 : 0.05 / (K - 1))));
+  let pi = Array(K).fill(1 / K);
+  const E = new Float64Array(n * K), A = new Float64Array(n * K), B = new Float64Array(n * K), G = new Float64Array(n * K), c = new Float64Array(n);
+  const stick = 0.02 * n / K; // prior that favours staying in a regime (fewer, longer regimes)
+  for (let it = 0; it < iters; it++) {
+    for (let t = 0; t < n; t++) for (let k = 0; k < K; k++) { const z = (x[t] - mu[k]) / sg[k]; E[t * K + k] = Math.exp(-0.5 * z * z) / sg[k] + 1e-300; }
+    let s = 0;
+    for (let k = 0; k < K; k++) { A[k] = pi[k] * E[k]; s += A[k]; }
+    c[0] = s; for (let k = 0; k < K; k++) A[k] /= s;
+    for (let t = 1; t < n; t++) {
+      s = 0;
+      for (let j = 0; j < K; j++) { let v = 0; for (let i = 0; i < K; i++) v += A[(t - 1) * K + i] * P[i][j]; v *= E[t * K + j]; A[t * K + j] = v; s += v; }
+      c[t] = s; for (let j = 0; j < K; j++) A[t * K + j] /= s;
+    }
+    for (let k = 0; k < K; k++) B[(n - 1) * K + k] = 1;
+    for (let t = n - 2; t >= 0; t--)
+      for (let i = 0; i < K; i++) { let v = 0; for (let j = 0; j < K; j++) v += P[i][j] * E[(t + 1) * K + j] * B[(t + 1) * K + j]; B[t * K + i] = v / c[t + 1]; }
+    const X = Array.from({ length: K }, () => Array(K).fill(0));
+    for (let t = 0; t < n; t++) {
+      let g = 0; for (let k = 0; k < K; k++) { G[t * K + k] = A[t * K + k] * B[t * K + k]; g += G[t * K + k]; }
+      for (let k = 0; k < K; k++) G[t * K + k] /= g;
+      if (t < n - 1) for (let i = 0; i < K; i++) for (let j = 0; j < K; j++)
+        X[i][j] += A[t * K + i] * P[i][j] * E[(t + 1) * K + j] * B[(t + 1) * K + j] / c[t + 1];
+    }
+    pi = Array.from({ length: K }, (_, k) => G[k]);
+    for (let i = 0; i < K; i++) { X[i][i] += stick; const row = X[i].reduce((a, v) => a + v, 0) || 1; for (let j = 0; j < K; j++) P[i][j] = X[i][j] / row; }
+    for (let k = 0; k < K; k++) {
+      let w = 0, m = 0; for (let t = 0; t < n; t++) { w += G[t * K + k]; m += G[t * K + k] * x[t]; }
+      if (w < 1e-9) continue;
+      mu[k] = m / w;
+      let v = 0; for (let t = 0; t < n; t++) v += G[t * K + k] * (x[t] - mu[k]) ** 2;
+      sg[k] = Math.max(floor, Math.sqrt(v / w));
+    }
+  }
+  return { mu, sg, P, G };
+}
+// One regime slot per data point. Returns are lightly smoothed first, so the model
+// separates drifts (rally, decline) and not just single noisy bars.
+function regimeLabels(rets, K) {
+  const n = rets.length, w = Math.max(1, Math.round(n / 150));
+  const x = rets.map((_, i) => { let a = 0, c = 0; for (let k = Math.max(1, i - w); k <= Math.min(n - 1, i + w); k++) { a += rets[k]; c++; } return c ? a / c : 0; });
+  const fit = fitHMM(x, K);
+  const rank = fit.mu.map((m, k) => [m, k]).sort((p, q) => q[0] - p[0]).map(([, k]) => k);
+  const slotOf = []; rank.forEach((k, r) => { slotOf[k] = SLOT_MAP[K][r]; });
+  let lab = Array.from({ length: n }, (_, t) => { let b = 0; for (let k = 1; k < K; k++) if (fit.G[t * K + k] > fit.G[t * K + b]) b = k; return slotOf[b]; });
+  // a regime shorter than minRun points is absorbed by its neighbour: no key change for a blip
+  const minRun = Math.max(4, Math.round(n / 50));
+  for (let pass = 0; pass < 2; pass++) {
+    let i = 0;
+    while (i < n) { let j = i; while (j < n && lab[j] === lab[i]) j++;
+      if (j - i < minRun) { const fill = i > 0 ? lab[i - 1] : j < n ? lab[j] : lab[i]; for (let k = i; k < j; k++) lab[k] = fill; }
+      i = j; }
+  }
+  return lab;
+}
+// the series the regimes are computed from (kept to refit when "Regimes" changes)
+let regimeSrc = null;
+function labelSeries(rows, rets, demo = false) {
+  regimeSrc = { rows, rets, demo };
+  if (!demo) { const lab = regimeLabels(rets, +el.regimes.value); rows.forEach((r, i) => { r.reg = lab[i]; }); }
+  buildKeyLegend();
+}
+const logReturns = closes => closes.map((v, i) => (i ? Math.log(v / closes[i - 1]) : 0));
+
+// Demo: a synthetic stock that visits the five regimes in order, with known labels
+const DEMO_LEN = 90; // points per regime
+function makeDemoRows() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const PAR = [ { mu: 0.008, sg: 0.009, v: 1.7 }, { mu: 0.003, sg: 0.004, v: 1 }, { mu: 0, sg: 0.004, v: 0.7 },
+                { mu: -0.004, sg: 0.007, v: 1.2 }, { mu: -0.012, sg: 0.016, v: 2.4 } ];
+  const rows = []; let lp = Math.log(100);
+  for (const slot of [1, 0, 2, 3, 4, 1]) {
+    const anchor = lp, p = PAR[slot];
+    for (let i = 0; i < DEMO_LEN; i++) {
+      lp += p.mu + p.sg * g() + (slot === 2 ? 0.08 * (anchor - lp) : 0); // sideways: pulled back to its level
+      rows.push({ t: 1.7e9 + rows.length * 86400, close: Math.exp(lp), volume: 1e6 * p.v * Math.exp(0.25 * g()), reg: slot });
+    }
+  }
+  return rows;
+}
+function loadDemo() {
+  const e = enrichSeries(makeDemoRows());
+  yahooData = e.rows; yahooNames.a = "Demo"; yahooNames.z = "volume";
+  labelSeries(yahooData, null, true);
+  const how = el.keyMode.value === "off" ? "parallel" : el.keyMode.value;
+  setStatus(`Regime demo: rise → strong rally → sideways → decline → sell-off → rise, ${DEMO_LEN} points each ` +
+    `(${how === "parallel" ? "same tonic" : "related keys"}). Press Play and watch the bar under Key changes.`);
+  syncLabels(); resetSource();
+}
 
 // mapping = default axes when the curve is selected; axes = names of components A and B
 const CURVES = [
@@ -671,6 +845,8 @@ const CURVES = [
     desc: "Any ticker: AAPL, NVDA, TSLA, SPY… Type it in the Ticker field." },
   { id: "tickerpair", group: "Market data (Yahoo)", name: "Two US stocks…", preset: ["AAPL", "MSFT"], ...MARKET2,
     desc: "Two tickers, one per axis, aligned by timestamp." },
+  { id: "regdemo", group: "Market data (Yahoo)", name: "Regime demo (5 key changes)", ...MARKET1, demo: true,
+    desc: "Synthetic stock: rise, strong rally, sideways, decline, sell-off. Hear each key change. Works without the server." },
 
   // ---- your data
   { id: "csv", group: "Your data", name: "Stock from CSV…", mapping: "deriv", axes: ["close", "volume"], data: true,
@@ -748,7 +924,13 @@ const state = {
   history: [], tick: 0, patStep: 0, playing: false,
   hasC: false, // the curve has a native third dimension
   z: 0.5,      // third dimension in [0,1] (drives velocity in "3rd dimension" mode)
+  regTarget: null, // market regime slot at the playhead (null = none)
+  keySlot: null, keyHow: null, key: null, keyTick: -1e9, // key currently applied ({tonic, mode}) and why
+  mktF: 0,     // playhead in the market series (fractional index)
 };
+// harmony actually used: the key from the market regime, or the Mode menu and Transpose
+const effMode = () => (state.key ? state.key.mode : el.mode.value);
+const effTr = () => +el.transpose.value + (state.key ? state.key.tonic : 0);
 let sig; // per-run signal state
 function freshSignal() {
   return { prevA: null, d1: 0, prevD1: 0, d2: 0, prevB: null, dB: 0,
@@ -771,7 +953,14 @@ function advance(steps) {
   const vol = +el.vol.value, alpha = +el.smooth.value, win = +el.window.value, dt = 0.05;
   const s = sig;
   for (let k = 0; k < steps; k++) {
-    const { a, b, c, p3 } = state.source.step(dt, vol);
+    const { a, b, c, p3, reg, f, jump, end } = state.source.step(dt, vol);
+    state.regTarget = reg ?? null; if (f != null) state.mktF = f;
+    if (jump) { s.prevA = null; s.prevB = null; } // restart of the data: no fake spike in the derivatives
+    state.atEnd = !!end;
+    if (end && state.playing && !state.stopping) {
+      state.stopping = true;
+      setTimeout(() => { state.stopping = false; if (state.playing) { togglePlay(); setStatus("End of the data. Press Play to hear it again from the start."); } }, 0);
+    }
     const raw = s.prevA == null ? 0 : (a - s.prevA) / dt;
     s.prevA = a;
     s.prevD1 = s.d1;
@@ -889,7 +1078,7 @@ function voicingSteps(L, mode, xs, b) {
 }
 
 function computeVoices(L, patOffset) {
-  const mode = el.mode.value, tr = +el.transpose.value;
+  const mode = effMode(), tr = effTr();
   const xs = scaleNotes(mode, tr, X_RANGE), ys = scaleNotes(mode, tr, Y_RANGE);
   const { x, y } = state.pos[L.level];
   const ix = Math.round(x * (xs.length - 1));
@@ -1008,6 +1197,7 @@ function playNote(L, voice, midi, dur, vel, time) {
 // before; each panel plays on its own subdivision, so rhythms can differ.
 // ---------------------------------------------------------------------------
 function onTick(time) {
+  if (state.tick % 48 === 0) applyKey(); // key changes wait for the start of a bar
   if (state.tick % 3 === 0) advance(+el.speed.value);
   const pat = +el.pattern.value;
   const sixteenth = Tone.Time("16n").toSeconds();
@@ -1292,7 +1482,7 @@ function drawCurve() {
 function drawGrid(L) {
   const [ctx, w, h] = fitCanvas(L.ui.canvas);
   ctx.clearRect(0, 0, w, h);
-  const mode = el.mode.value, tr = +el.transpose.value;
+  const mode = effMode(), tr = effTr();
   const xs = scaleNotes(mode, tr, X_RANGE), ys = scaleNotes(mode, tr, Y_RANGE);
   const rootPc = ((tr % 12) + 12) % 12;
   const color = C[L.colorVar];
@@ -1369,12 +1559,15 @@ function drawTable() {
   const vel = Math.round(noteVelocity(layerIntensity(layerById("main"))) * 127);
   html += `<tr><td>Z (3rd dim.)</td><td class="muted">${state.hasC ? axis3Name() : "accel. of x"}</td>` +
     `<td colspan="4">${state.z.toFixed(2)} <span class="muted">· velocity ${vel}/127</span></td></tr>`;
+  if (state.key) html += `<tr><td>Key</td><td class="muted">regime</td><td colspan="4">${keyName(state.keySlot, state.keyHow)} ` +
+    `<span class="muted">· ${REGIMES[state.keySlot].name}</span></td></tr>`;
   el.table.innerHTML = html;
 }
 
 let idleCounter = 0, frameN = 0;
 function frame() {
-  if (!state.playing && ++idleCounter % 4 === 0) { advance(1); for (const L of layers) L.voices = computeVoices(L, 0); }
+  if (!state.playing && ++idleCounter % 4 === 0) { advance(1); applyKey(); for (const L of layers) L.voices = computeVoices(L, 0); }
+  drawRegimeBar();
   if (frameN++ % 30 === 0) readColors(); // theme can change; no need to read styles every frame
   if (v3.open) draw3d();
   else { drawCurve(); for (const L of layers) drawGrid(L); }
@@ -1389,7 +1582,8 @@ const el = {};
 for (const id of ["play","reset","status","source","csvRow","csvFile","mapping","speed","vol","smooth","window","mode",
   "motion","pattern","transpose","tempo","articulation","dynamics","output","midiRow","midiPort","midiNote",
   "curve","table","legAxes","pairXRow","pairYRow","corrRow","csvX","csvY","corr",
-  "gallery","galGrid","galClose","openGallery","open3d","view3d","yahooBox","yTicker","yTicker2","yTicker2Row","yPeriod","yLoad","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc"]) el[id] = document.getElementById(id);
+  "gallery","galGrid","galClose","openGallery","open3d","view3d","yahooBox","yTicker","yTicker2","yTicker2Row","yPeriod","yLoad","v3Canvas","v3Mode","v3Spin","v3Close","v3Desc",
+  "keyMode","regimes","mktPlay","mktPlayRow","regRow","keyBox","regBar","keyNow","keyLegend"]) el[id] = document.getElementById(id);
 const setStatus = t => { el.status.textContent = t; };
 
 // build the three layer panels from the template
@@ -1469,9 +1663,12 @@ el.source.addEventListener("change", () => {
   el.pairYRow.classList.toggle("hidden", src !== "pair");
   el.corrRow.classList.toggle("hidden", src !== "gbmpair");
   const cv = curveById(src);
-  el.yahooBox.classList.toggle("hidden", !cv.market);
+  el.yahooBox.classList.toggle("hidden", !cv.market || !!cv.demo);
   el.yTicker2Row.classList.toggle("hidden", !cv.pair);
-  if (cv.market) {
+  el.mktPlayRow.classList.toggle("hidden", !cv.market);
+  regimeSrc = null; buildKeyLegend();
+  if (cv.demo) loadDemo();
+  else if (cv.market) {
     el.yTicker.value = cv.preset[0];
     if (cv.pair) el.yTicker2.value = cv.preset[1];
     loadYahoo();
@@ -1516,6 +1713,13 @@ function buildGallery() {
 function drawThumb(canvas, c) {
   const [ctx, w, h] = fitCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
+  if (c.demo) { // the demo series, coloured by regime
+    const d = makeDemoRows(), n = d.length, lo = Math.min(...d.map(r => r.close)), hi = Math.max(...d.map(r => r.close));
+    const X = i => 8 + i / (n - 1) * (w - 16), Y = v => h - 8 - (v - lo) / (hi - lo) * (h - 16);
+    ctx.lineWidth = 1.5;
+    for (let i = 1; i < n; i++) { ctx.strokeStyle = REGIMES[d[i].reg].color; ctx.beginPath(); ctx.moveTo(X(i - 1), Y(d[i - 1].close)); ctx.lineTo(X(i), Y(d[i].close)); ctx.stroke(); }
+    return;
+  }
   if (c.data) {
     ctx.fillStyle = C["--muted"]; ctx.font = "600 15px system-ui"; ctx.textAlign = "center";
     ctx.fillText(c.market ? (c.preset || []).join(" × ") : "CSV", w / 2, h / 2 + 5); ctx.textAlign = "start"; return;
@@ -1604,6 +1808,65 @@ async function fetchChart(symbol, period) {
   return j;
 }
 const fmtDate = t => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+// ---- key changes: apply the regime at the playhead, draw the regime bar
+function regimeActive() { const cv = curveById(state.sourceName); return cv.market && regimeSrc && el.keyMode.value !== "off"; }
+function applyKey(force = false) {
+  const how = el.keyMode.value;
+  const slot = regimeActive() ? state.regTarget : null;
+  if (!force && slot === state.keySlot && how === state.keyHow) return;
+  const changed = state.keySlot != null && slot != null && slot !== state.keySlot;
+  // while playing, a key lasts at least two bars, so short regimes don't make the harmony nervous
+  if (changed && !force && how === state.keyHow && state.playing && state.tick - state.keyTick < 96) return;
+  state.keyTick = state.tick;
+  state.keySlot = slot; state.keyHow = how;
+  state.key = slot == null ? null : REGIMES[slot][how];
+  el.mode.disabled = !!state.key;
+  el.mode.title = state.key ? "Set by the market regime (Key changes). Choose Off to use this menu." : "";
+  if (slot == null) { if (regimeSrc) el.keyNow.textContent = ""; }
+  else {
+    const R = REGIMES[slot];
+    el.keyNow.innerHTML = `<span style="color:${R.color}">●</span> ${R.name} → ${keyName(slot, how)}`;
+    if (changed) { el.keyNow.classList.add("flash"); setTimeout(() => el.keyNow.classList.remove("flash"), 600); }
+  }
+  for (const row of el.keyLegend.querySelectorAll("[data-slot]")) row.classList.toggle("on", +row.dataset.slot === slot);
+}
+function buildKeyLegend() {
+  const cv = curveById(state.sourceName);
+  el.keyBox.classList.toggle("hidden", !cv.market || el.keyMode.value === "off");
+  el.regRow.classList.toggle("hidden", !cv.market || !!cv.demo || el.keyMode.value === "off");
+  if (!regimeSrc) { el.keyLegend.innerHTML = ""; el.keyNow.textContent = cv.market ? "Waiting for data…" : ""; applyKey(true); return; }
+  const rows = regimeSrc.rows, n = rows.length, how = el.keyMode.value === "off" ? "parallel" : el.keyMode.value;
+  let html = "";
+  for (let slot = 0; slot < REGIMES.length; slot++) {
+    const share = rows.filter(r => r.reg === slot).length / n;
+    if (!share) continue;
+    html += `<span data-slot="${slot}" style="display:contents"><i style="background:${REGIMES[slot].color}"></i>` +
+      `<span>${REGIMES[slot].name} → ${keyName(slot, how)}</span><span>${Math.round(share * 100)}%</span></span>`;
+  }
+  el.keyLegend.innerHTML = html;
+  state.keySlot = undefined; applyKey(true);
+}
+function drawRegimeBar() {
+  if (el.keyBox.classList.contains("hidden")) return;
+  const [ctx, w, h] = fitCanvas(el.regBar);
+  ctx.clearRect(0, 0, w, h);
+  if (!regimeSrc) return;
+  const d = regimeSrc.rows, n = d.length; if (n < 2) return;
+  const X = i => (i / (n - 1)) * w;
+  ctx.globalAlpha = 0.45;
+  for (let i = 0; i < n - 1;) { let j = i; while (j < n - 1 && d[j].reg === d[i].reg) j++;
+    ctx.fillStyle = REGIMES[d[i].reg].color; ctx.fillRect(X(i), 0, X(j) - X(i) + 0.5, h); i = j; }
+  const key = "close" in d[0] ? "close" : "a";
+  let lo = Infinity, hi = -Infinity; for (const r of d) { lo = Math.min(lo, r[key]); hi = Math.max(hi, r[key]); }
+  ctx.globalAlpha = 0.9; ctx.strokeStyle = C["--ink"]; ctx.lineWidth = 1.2; ctx.beginPath();
+  d.forEach((r, i) => { const y = h - 4 - ((r[key] - lo) / ((hi - lo) || 1)) * (h - 8); i ? ctx.lineTo(X(i), y) : ctx.moveTo(X(i), y); });
+  ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = C["--ink"]; ctx.fillRect(X(state.mktF) - 1, 0, 2, h);
+}
+el.keyMode.addEventListener("change", () => { buildKeyLegend(); });
+el.regimes.addEventListener("change", () => {
+  if (regimeSrc && !regimeSrc.demo) labelSeries(regimeSrc.rows, regimeSrc.rets);
+});
 let yahooReq = 0;
 async function loadYahoo() {
   const c = curveById(state.sourceName);
@@ -1628,6 +1891,8 @@ async function loadYahoo() {
       if (rows.length < 3) throw new Error(`${A.symbol} and ${B.symbol} have no dates in common`);
       yahooPair = rows.map(r => { const o = byT.get(r.t);
         return { a: r.close, b: o.close, z: (r.z + o.z) / 2, rel: r.trend - o.trend }; });
+      const rA = logReturns(yahooPair.map(r => r.a)), rB = logReturns(yahooPair.map(r => r.b));
+      labelSeries(yahooPair, rA.map((v, i) => (v + rB[i]) / 2)); // regimes of the pair = of the two on average
       yahooNames.a = A.symbol; yahooNames.b = B.symbol;
       yahooNames.z = eA.zName === eB.zName ? eA.zName : "activity";
       setStatus(`${A.name} (X) × ${B.name} (Y): ${rows.length} points, ${label}, ` +
@@ -1637,6 +1902,7 @@ async function loadYahoo() {
       if (req !== yahooReq) return;
       const e = enrichSeries(A.rows);
       yahooData = e.rows; yahooNames.a = A.symbol; yahooNames.z = e.zName;
+      labelSeries(yahooData, logReturns(yahooData.map(r => r.close)));
       const first = A.rows[0], last = A.rows[A.rows.length - 1];
       const chg = (100 * (last.close / first.close - 1)).toFixed(1);
       setStatus(`${A.name}: ${A.rows.length} points, ${label}, ${fmtDate(first.t)} – ${fmtDate(last.t)} ` +
@@ -1680,6 +1946,7 @@ async function togglePlay() {
   await Tone.start();
   ensureInstruments();
   if (!state.playing) {
+    if (state.atEnd) resetSource(); // "Once": start again from the beginning
     if (loopId == null) loopId = Tone.Transport.scheduleRepeat(onTick, TICK);
     Tone.Transport.start(); state.playing = true; el.play.textContent = "■ Stop";
     if (!inst.piano.loaded) setStatus("Loading the piano… (the synth plays meanwhile)");
@@ -1724,6 +1991,7 @@ document.addEventListener("keydown", e => {
   else if (code === "ArrowUp" || code === "ArrowDown") { e.preventDefault(); el.tempo.value = +el.tempo.value + (code === "ArrowUp" ? 5 : -5); syncLabels(); }
   else if (code === "Digit0") resetSource();
   else if (code === "KeyT") v3.open ? close3d() : open3d();
+  else if (code === "KeyK") { cycleSelect(el.keyMode, 1); setStatus(`Key changes: ${el.keyMode.selectedOptions[0].text}`); }
 });
 
 readColors();

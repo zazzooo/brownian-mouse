@@ -66,7 +66,20 @@ On startup a gallery shows every curve with a live preview: pick the starting on
 The earlier version, without the gallery, is kept under the `v1.0` tag.
 
 ### Market data from Yahoo Finance (local only)
-The **Market data (Yahoo)** group plays real price histories: S&P 500, Nasdaq Composite, Nasdaq 100, S&P 500 vs Nasdaq, or any US ticker (AAPL, NVDA, TSLA, SPY…). You choose the period, from 5 days at 1 minute to the full monthly history. Trading volume is the third dimension, so active sessions play louder. Indices with no intraday volume use volatility instead. The series is interpolated between data points and plays forwards and backwards, so the loop has no jump. In the 3D view it becomes a landscape: time from left to right, price up and volume in depth, with a curtain down to the floor. It is green while the price rises and red while it falls; for two tickers, green means the first one is doing better.
+The **Market data (Yahoo)** group plays real price histories: S&P 500, Nasdaq Composite, Nasdaq 100, S&P 500 vs Nasdaq, or any US ticker (AAPL, NVDA, TSLA, SPY…). You choose the period, from 5 days at 1 minute to the full monthly history. Trading volume is the third dimension, so active sessions play louder. Indices with no intraday volume use volatility instead. The series is interpolated between data points. The **Playback** menu chooses what happens when the data runs out: start again from the beginning (default), play it backwards and forwards (no jump, but the second half is time running backwards), or stop. In the 3D view it becomes a landscape: time from left to right, price up and volume in depth, with a curtain down to the floor. It is green while the price rises and red while it falls; for two tickers, green means the first one is doing better.
+
+#### Key changes from market regimes
+With a market curve the key follows the market. A Markov switching model (a Gaussian hidden Markov model fitted to the returns, as in Hamilton's model) splits the series into 2–5 regimes, each with its own average move and volatility, and ranks them from the most bullish to the most bearish. When the playhead enters a new regime the key changes at the start of the next bar, and a key lasts at least two bars. The **Key changes** menu (or `K`) chooses how:
+
+| Regime | Same tonic (parallel modes) | Related keys (circle of fifths) |
+|---|---|---|
+| Strong rally | C Lydian | G major |
+| Rise | C major | C major |
+| Sideways | C Dorian | F major |
+| Decline | C minor | A minor |
+| Sell-off | C Phrygian | D minor |
+
+*Same tonic* keeps the home note and changes the scale; *related keys* keeps the notes of neighbouring keys and moves the home note. The **Regimes** menu sets how many regimes the model looks for: 2 = rise/decline, 3 = rise/sideways/decline, 4 = strong rally/rise/decline/sell-off, 5 = all. A coloured bar shows the regimes over the whole series, with the price and the playhead. While key changes are on they replace the Mode menu. The **Regime demo** curve is a synthetic stock that goes through all five regimes in order (rise, strong rally, sideways, decline, sell-off, rise), so you can hear what each change sounds like; it works without the server, also online.
 
 Yahoo sends no CORS headers, so the browser cannot download the data by itself. A small local server does it:
 
@@ -86,7 +99,7 @@ It serves the app and forwards the requests to Yahoo. It needs nothing beyond Py
 | `Z` `X` `C` `V` | toggle the 2nd derivative, derivative, main and integral panels |
 | `A` `S` `D` `F` `G` `H` | mode: chromatic, octatonic, middle eastern, diatonic, pentatonic, quartal |
 | `P` · `[` `]` | pattern on/off · change pattern |
-| `,` `.` · `↑` `↓` · `T` | transpose · tempo · 3D view |
+| `,` `.` · `↑` `↓` · `T` · `K` | transpose · tempo · 3D view · key changes |
 | `M` · `L` · `0` | parallel/contrary motion · legato/staccato on all panels · reset curve |
 
 ### MIDI
